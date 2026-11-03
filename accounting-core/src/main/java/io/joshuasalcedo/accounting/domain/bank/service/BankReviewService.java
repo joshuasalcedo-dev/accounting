@@ -1,5 +1,8 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.core.Tag;
+import io.joshuasalcedo.accounting.domain.bank.review.AutoReview;
+import io.joshuasalcedo.accounting.domain.bank.review.Reviewed;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
@@ -41,42 +44,6 @@ import java.util.Optional;
  */
 public final class BankReviewService {
 
-    /**
-     * What a review changed.
-     *
-     * @param transaction the reviewed bank transaction
-     * @param entries     the journal entries made or changed: a new entry, or a voided entry and its reversal
-     */
-    public record Reviewed(BankTransaction transaction, List<JournalEntry> entries) {
-        public Reviewed {
-            Objects.requireNonNull(transaction, "transaction");
-            entries = List.copyOf(entries);
-        }
-
-        /** The new journal entry, when the transaction was added. */
-        public Optional<JournalEntry> entry() {
-            return entries.stream().filter(e -> e.status() == JournalEntry.Status.POSTED && e.reversalOf().isEmpty())
-                    .findFirst();
-        }
-
-        /** Everything that changed, to save: the entries, then the transaction. */
-        public List<Object> toSave() {
-            return java.util.stream.Stream.concat(entries.stream(), java.util.stream.Stream.of(transaction)).map(o -> (Object) o).toList();
-        }
-    }
-
-    /**
-     * What automatic review did with one transaction.
-     *
-     * @param suggestion the suggestion found, if any
-     * @param reviewed   present only if it was added or excluded without a person
-     */
-    public record AutoReview(BankTransaction transaction, Optional<Suggestion> suggestion, Optional<Reviewed> reviewed) {
-        public boolean waitsForReview() {
-            return reviewed.isEmpty();
-        }
-    }
-
     // ---- add
 
     /**
@@ -89,6 +56,13 @@ public final class BankReviewService {
      */
     public Reviewed add(ChartOfAccounts chart, BankAccount bankAccount, BankTransaction transaction,
                         EntryTemplate template, ExchangeRates rates) {
+        return add(chart, bankAccount, transaction, template, rates, List.of());
+    }
+
+    /** As {@link #add(ChartOfAccounts, BankAccount, BankTransaction, EntryTemplate, ExchangeRates)}, tagging every line. */
+    public Reviewed add(ChartOfAccounts chart, BankAccount bankAccount, BankTransaction transaction,
+                        EntryTemplate template, ExchangeRates rates, List<Tag> tags) {
+        Objects.requireNonNull(tags, "tags");
         Account bankLedger = requireSameBooks(chart, bankAccount, transaction);
         requireForReview(transaction);
         Objects.requireNonNull(template, "template");
@@ -100,7 +74,7 @@ public final class BankReviewService {
         BigDecimal size = transaction.amount().abs();
 
         JournalEntry entry = JournalEntry.create(chart, transaction.date(), memo(transaction, template));
-        transaction.bankReference().ifPresent(entry::withReference);
+        entry.tagAll(tags.toArray(Tag[]::new));
         addLine(entry, bankLedger, transaction.side(), size, rate);
 
         List<EntryTemplate.PlannedLine> planned = template.linesFor(transaction);
@@ -127,26 +101,73 @@ public final class BankReviewService {
     /**
      * Records money moving between two of your own accounts, e.g. BDO to GCash, as one entry. The
      * other account's own statement line, when imported, should then be matched to this entry.
-     * Both accounts must be in the same currency; for a conversion, add the transaction with a
-     * template and book the exchange difference.
+     * Both accounts must be in the same currency; for a conversion, use the transfer that takes the
+     * other account's amount.
      */
     public Reviewed transfer(ChartOfAccounts chart, BankAccount bankAccount, BankTransaction transaction,
                              BankAccount otherBankAccount, ExchangeRates rates) {
-        Objects.requireNonNull(otherBankAccount, "otherBankAccount");
-        if (!otherBankAccount.chartId().equals(chart.id())) {
-            throw new IllegalArgumentException(otherBankAccount + " belongs to another set of books");
-        }
-        if (otherBankAccount.equals(bankAccount)) {
-            throw new IllegalArgumentException("A transfer needs two different bank accounts");
-        }
-        Account other = chart.find(otherBankAccount.accountId()).orElseThrow(() -> new IllegalArgumentException(
-                "Ledger account of " + otherBankAccount + " is not in the chart"));
+        Account other = requireOtherBank(chart, bankAccount, otherBankAccount);
         if (!other.currency().equals(transaction.currency())) {
             throw new IllegalArgumentException("A transfer is between accounts in the same currency; "
                     + otherBankAccount + " is in " + other.currency().code() + ", this one in " + transaction.currency().code());
         }
         String memo = (transaction.isMoneyOut() ? "Transfer to " : "Transfer from ") + otherBankAccount;
         return add(chart, bankAccount, transaction, EntryTemplate.to(other.id()).withMemo(memo), rates);
+    }
+
+    /**
+     * Records money moving between two of your own accounts in different currencies, e.g. 56,500
+     * PHP out of BDO that arrived as 1,000.00 USD. Each side is booked in its own currency at the
+     * day's rate, and what the two sides are worth in the base currency differs by the exchange
+     * difference: the bank's spread and fees, booked on {@code exchangeDifferences} as a gain or
+     * loss. The other account's statement line should then be matched to this entry.
+     *
+     * @param otherAmount         what the other account received or paid, in its own currency; positive
+     * @param exchangeDifferences an active base-currency account for the difference, e.g. 90100
+     * @param rates               the day's rates to the base currency for whichever side is not in it
+     * @throws IllegalArgumentException if both accounts are in the same currency and the amounts differ
+     */
+    public Reviewed transfer(ChartOfAccounts chart, BankAccount bankAccount, BankTransaction transaction,
+                             BankAccount otherBankAccount, BigDecimal otherAmount, AccountId exchangeDifferences,
+                             ExchangeRates rates) {
+        Account bankLedger = requireSameBooks(chart, bankAccount, transaction);
+        requireForReview(transaction);
+        Account other = requireOtherBank(chart, bankAccount, otherBankAccount);
+        Objects.requireNonNull(otherAmount, "otherAmount");
+        Objects.requireNonNull(exchangeDifferences, "exchangeDifferences");
+        Objects.requireNonNull(rates, "rates");
+        if (otherAmount.signum() <= 0) {
+            throw new IllegalArgumentException("The other account's amount must be positive: " + otherAmount);
+        }
+        BigDecimal size = transaction.amount().abs();
+        if (other.currency().equals(transaction.currency())) {
+            if (otherAmount.compareTo(size) != 0) {
+                throw new IllegalArgumentException("Both accounts are in " + other.currency().code()
+                        + "; the same amount must leave one and reach the other");
+            }
+            return transfer(chart, bankAccount, transaction, otherBankAccount, rates);
+        }
+
+        String memo = (transaction.isMoneyOut() ? "Transfer to " : "Transfer from ") + otherBankAccount;
+        JournalEntry entry = JournalEntry.create(chart, transaction.date(), memo);
+        addLine(entry, bankLedger, transaction.side(), size, rateToBase(chart, bankLedger, transaction.date(), rates));
+        addLine(entry, other, transaction.counterSide(), otherAmount, rateToBase(chart, other, transaction.date(), rates));
+
+        BigDecimal difference = entry.totalDebits().subtract(entry.totalCredits());
+        if (difference.signum() != 0) {
+            Account fx = chart.find(exchangeDifferences).orElseThrow(() -> new IllegalArgumentException(
+                    "Account " + exchangeDifferences + " is not in the chart"));
+            if (!fx.isActive() || !fx.currency().equals(chart.baseCurrency())
+                    || fx.id().equals(bankLedger.id()) || fx.id().equals(other.id())) {
+                throw new IllegalArgumentException("Exchange differences need an active "
+                        + chart.baseCurrency().code() + " account other than the two banks; " + fx + " is not one");
+            }
+            // More debits than credits: the books gained value, a credit to the gain or loss account.
+            entry.debitOrCredit(fx, difference.signum() > 0 ? Side.CREDIT : Side.DEBIT, difference.abs());
+        }
+        entry.post(chart);
+        transaction.markAdded(entry.id());
+        return new Reviewed(transaction, List.of(entry));
     }
 
     // ---- suggestions
@@ -311,6 +332,28 @@ public final class BankReviewService {
         return account;
     }
 
+    private static Account requireOtherBank(ChartOfAccounts chart, BankAccount bankAccount, BankAccount otherBankAccount) {
+        Objects.requireNonNull(otherBankAccount, "otherBankAccount");
+        if (!otherBankAccount.chartId().equals(chart.id())) {
+            throw new IllegalArgumentException(otherBankAccount + " belongs to another set of books");
+        }
+        if (otherBankAccount.equals(bankAccount)) {
+            throw new IllegalArgumentException("A transfer needs two different bank accounts");
+        }
+        Account other = chart.find(otherBankAccount.accountId()).orElseThrow(() -> new IllegalArgumentException(
+                "Ledger account of " + otherBankAccount + " is not in the chart"));
+        if (!other.isActive()) {
+            throw new IllegalArgumentException("Account " + other + " is inactive");
+        }
+        return other;
+    }
+
+    /** The day's rate from the account's currency to the base currency; null for a base-currency account. */
+    private static ExchangeRate rateToBase(ChartOfAccounts chart, Account account, LocalDate date, ExchangeRates rates) {
+        return account.currency().equals(chart.baseCurrency()) ? null
+                : rates.require(account.currency(), chart.baseCurrency(), date);
+    }
+
     private static void addLine(JournalEntry entry, Account account, Side side, BigDecimal amount, ExchangeRate rate) {
         if (rate == null || account.currency().equals(rate.to())) {
             entry.debitOrCredit(account, side, rate == null ? amount : rate.convert(amount));
@@ -326,8 +369,8 @@ public final class BankReviewService {
     }
 
     private static String memo(BankTransaction transaction, EntryTemplate template) {
-        return template.memoIfAny()
+        return JournalEntry.fitDescription(template.memoIfAny()
                 .or(() -> Optional.of(transaction.description()).filter(d -> !d.isBlank()))
-                .orElse("Bank transaction on " + transaction.date());
+                .orElse("Bank transaction on " + transaction.date()));
     }
 }

@@ -19,9 +19,24 @@
         <developerConnection>scm:git:git@github.com:joshuasalcedo-dev/accounting.git</developerConnection>
     </scm>
 
+    <!-- Published to GitHub Packages: mvn deploy, with a "github" server in settings.xml whose password
+         is a token with write:packages. Users of the library add the same repository to read it. -->
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/joshuasalcedo-dev/accounting</url>
+        </repository>
+        <snapshotRepository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/joshuasalcedo-dev/accounting</url>
+        </snapshotRepository>
+    </distributionManagement>
+
     <modules>
         <module>accounting-core</module>
-        <module>accounting-persistence</module>
+        <module>accounting-test</module>
     </modules>
 
     <properties>
@@ -32,6 +47,11 @@
         <junit.version>6.0.3</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <surefire.version>3.5.5</surefire.version>
+        <compiler.version>3.13.0</compiler.version>
+        <h2.version>2.3.232</h2.version>
+        <postgresql.version>42.7.4</postgresql.version>
+        <!-- The simulation and benchmark are slow; run them with -Psimulation -->
+        <excludedGroups>simulation</excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -48,6 +68,16 @@
                 <artifactId>assertj-core</artifactId>
                 <version>${assertj.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.h2database</groupId>
+                <artifactId>h2</artifactId>
+                <version>${h2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -56,10 +86,26 @@
             <plugins>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${compiler.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${surefire.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
     </build>
+
+    <profiles>
+        <!-- mvn test -Psimulation: also runs the simulation and benchmark (slow) -->
+        <profile>
+            <id>simulation</id>
+            <properties>
+                <groups>simulation</groups>
+                <excludedGroups></excludedGroups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.rule;
 
+import io.joshuasalcedo.accounting.domain.bank.service.ImportRuleEngine;
 import io.joshuasalcedo.accounting.domain.Aggregate;
 import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.Side;
@@ -17,7 +18,7 @@ import java.util.Set;
  * A rule for reviewing imported bank transactions, e.g. "bank side CREDIT (money out), description
  * contains GRAB: book to Travel". The rule names the exact account(s) it books to; the bank side
  * decides which way: when the bank is debited (money in) they are credited, when the bank is
- * credited (money out) they are debited. It only ever suggests; see {@link ImportRuleEngine}. A
+ * credited (money out) they are debited. It only ever suggests; see {@code ImportRuleEngine}. A
  * rule marked {@code autoAdd} lets its suggestions be accepted without a person looking.
  *
  * <p>Rules belong to one set of books. When several match, the one with the lowest priority
@@ -119,6 +120,14 @@ public final class ImportRule extends Aggregate<ImportRuleId, ImportRuleEvent> {
         if (!enabled) return;
         enabled = false;
         recordUpdated();
+    }
+
+    /**
+     * Marks the rule as deleted: records {@code ImportRuleDeleted}. The caller then removes it from
+     * storage and publishes the event.
+     */
+    public void delete() {
+        recordEvent(new ImportRuleEvent.ImportRuleDeleted(id(), chartId, snapshot(), DomainClock.now()));
     }
 
     private void recordUpdated() {

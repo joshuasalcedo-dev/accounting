@@ -24,7 +24,9 @@ public record CashFlowStatement(LocalDate from, LocalDate to, FiatCurrency curre
     public enum Activity {
         OPERATING("Operating activities"),
         INVESTING("Investing activities"),
-        FINANCING("Financing activities");
+        FINANCING("Financing activities"),
+        /** Not an activity: the revaluation of foreign-currency cash (IAS 7.28), shown on its own. */
+        EXCHANGE_DIFFERENCES("Effect of exchange rate changes on cash");
 
         private final String displayName;
 
@@ -87,6 +89,12 @@ public record CashFlowStatement(LocalDate from, LocalDate to, FiatCurrency curre
     public List<ReportLine> lines() {
         List<ReportLine> lines = new ArrayList<>();
         for (Activity activity : Activity.values()) {
+            if (activity == Activity.EXCHANGE_DIFFERENCES) {
+                if (!items(activity).isEmpty()) {
+                    lines.add(ReportLine.subtotal(activity.displayName(), net(activity), 0));
+                }
+                continue;
+            }
             lines.add(ReportLine.header(activity.displayName(), 0));
             items(activity).forEach(i -> lines.add(ReportLine.subtotal(i.label(), i.amount(), 1)));
             lines.add(ReportLine.subtotal("Net cash from " + activity.displayName().toLowerCase(), net(activity), 0));

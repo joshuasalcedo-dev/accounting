@@ -1,5 +1,7 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.bank.review.AutoReview;
+import io.joshuasalcedo.accounting.domain.bank.review.Reviewed;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
@@ -8,7 +10,7 @@ import io.joshuasalcedo.accounting.domain.bank.rule.AutoAddScope;
 import io.joshuasalcedo.accounting.domain.bank.rule.EntryTemplate;
 import io.joshuasalcedo.accounting.domain.bank.rule.EntryTemplate.Share;
 import io.joshuasalcedo.accounting.domain.bank.rule.ImportRule;
-import io.joshuasalcedo.accounting.domain.bank.rule.ImportRuleEngine;
+import io.joshuasalcedo.accounting.domain.bank.service.ImportRuleEngine;
 import io.joshuasalcedo.accounting.domain.bank.rule.ReviewSuggester;
 import io.joshuasalcedo.accounting.domain.bank.rule.RuleAction;
 import io.joshuasalcedo.accounting.domain.bank.rule.RuleCondition.DescriptionContains;
@@ -16,7 +18,7 @@ import io.joshuasalcedo.accounting.domain.bank.rule.Suggestion;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntry;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalLine;
@@ -63,7 +65,7 @@ class BankReviewServiceTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.add(Account.create(GCASH, DetailType.CashAndCashEquivalents.E_WALLET, "GCash", PHP));
         chart.enableCurrency(USD);
         chart.add(Account.create(USD_SAVINGS, DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
@@ -78,7 +80,7 @@ class BankReviewServiceTest {
     void moneyOutDebitsTheTemplatesAccountAndCreditsTheBank() {
         BankTransaction ride = bdoLine("-1200", "GRAB*RIDE MANILA");
 
-        BankReviewService.Reviewed done = review.add(chart, bdo, ride, EntryTemplate.to(TRAVEL), NO_RATES);
+        Reviewed done = review.add(chart, bdo, ride, EntryTemplate.to(TRAVEL), NO_RATES);
         JournalEntry entry = save(done);
 
         assertThat(ride.status()).isEqualTo(BankTransaction.Status.ADDED);
@@ -235,7 +237,7 @@ class BankReviewServiceTest {
         BankTransaction ride = bdoLine("-1200", "GRAB");
         JournalEntry entry = save(review.add(chart, bdo, ride, EntryTemplate.to(TRAVEL), NO_RATES));
 
-        BankReviewService.Reviewed reopened = review.reopen(chart, ride, entry, NOV_10, "Wrong account", EntryLock.none());
+        Reviewed reopened = review.reopen(chart, ride, entry, NOV_10, "Wrong account", EntryLock.none());
         books.add(reopened.entries().get(1));
 
         assertThat(ride.status()).isEqualTo(BankTransaction.Status.FOR_REVIEW);
@@ -267,10 +269,10 @@ class BankReviewServiceTest {
         ReviewSuggester rules = engine.suggester(List.of(fees, capital, rides));
         AutoAcceptPolicy policy = AutoAcceptPolicy.atLeast("0.95");
 
-        BankReviewService.AutoReview fee = review.autoReview(chart, bdo, bdoLine("-50", "SERVICE FEE"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
-        BankReviewService.AutoReview topUp = review.autoReview(chart, bdo, bdoLine("10000", "TOP UP FROM OWNER"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
-        BankReviewService.AutoReview ride = review.autoReview(chart, bdo, bdoLine("-1200", "GRAB"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
-        BankReviewService.AutoReview unknown = review.autoReview(chart, bdo, bdoLine("-99", "SOMETHING NEW"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
+        AutoReview fee = review.autoReview(chart, bdo, bdoLine("-50", "SERVICE FEE"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
+        AutoReview topUp = review.autoReview(chart, bdo, bdoLine("10000", "TOP UP FROM OWNER"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
+        AutoReview ride = review.autoReview(chart, bdo, bdoLine("-1200", "GRAB"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
+        AutoReview unknown = review.autoReview(chart, bdo, bdoLine("-99", "SOMETHING NEW"), rules, policy, AutoAddScope.DEFAULT, NO_RATES);
 
         assertThat(fee.waitsForReview()).isFalse();
         assertThat(fee.transaction().status()).isEqualTo(BankTransaction.Status.ADDED);
@@ -286,7 +288,7 @@ class BankReviewServiceTest {
         ImportRule fees = rule("Bank fees", "fee", RuleAction.Categorize.to(BANK_CHARGES), true);
         chart.closeBooksThrough(NOV_10);
 
-        BankReviewService.AutoReview fee = review.autoReview(chart, bdo, bdoLine("-50", "SERVICE FEE"),
+        AutoReview fee = review.autoReview(chart, bdo, bdoLine("-50", "SERVICE FEE"),
                 new ImportRuleEngine().suggester(List.of(fees)), AutoAcceptPolicy.atLeast("0.95"), AutoAddScope.DEFAULT, NO_RATES);
 
         assertThat(fee.waitsForReview()).isTrue();
@@ -308,7 +310,7 @@ class BankReviewServiceTest {
         return BankTransaction.imported(dollars, USD, NOV_3, new BigDecimal(amount), description, null, "u:" + description);
     }
 
-    private JournalEntry save(BankReviewService.Reviewed reviewed) {
+    private JournalEntry save(Reviewed reviewed) {
         JournalEntry entry = reviewed.entry().orElseThrow();
         books.add(entry);
         return entry;

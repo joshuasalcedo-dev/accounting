@@ -1,0 +1,8 @@
+Code,Name,Account type,Detail type
+12600,Payouts held by platforms,Current assets,Funds held by platforms
+22700,Guest deposits,Current liabilities,Customer deposits
+40300,Nightly rental income,Income,Rental income
+40400,Cleaning fees,Income,Service/Fee income
+50100,Platform fees,Cost of Sales,Platform and marketplace fees - COS
+50200,Cleaning and turnover,Cost of Sales,Contractor costs - COS
+50300,Guest supplies,Cost of Sales,Supplies and materials - COS

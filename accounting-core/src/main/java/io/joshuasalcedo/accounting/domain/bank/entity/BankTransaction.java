@@ -54,6 +54,9 @@ public final class BankTransaction extends Aggregate<BankTransactionId, BankTran
     private JournalEntryId entryId; // set when ADDED or MATCHED
     private String excludedReason; // set when EXCLUDED
 
+    /** The longest description kept; a longer one from a statement is cut to this. */
+    public static final int MAX_DESCRIPTION_LENGTH = 1000;
+
     private BankTransaction(BankTransactionId id, ChartOfAccountsId chartId, BankAccountId bankAccountId,
                             LocalDate date, BigDecimal amount, Currency currency, String description,
                             String bankReference, String importKey) {
@@ -63,7 +66,8 @@ public final class BankTransaction extends Aggregate<BankTransactionId, BankTran
         this.date = Objects.requireNonNull(date, "date");
         this.amount = Objects.requireNonNull(amount, "amount");
         this.currency = Objects.requireNonNull(currency, "currency");
-        this.description = Objects.requireNonNull(description, "description").strip();
+        String text = Objects.requireNonNull(description, "description").strip();
+        this.description = text.length() <= MAX_DESCRIPTION_LENGTH ? text : text.substring(0, MAX_DESCRIPTION_LENGTH);
         this.bankReference = bankReference == null || bankReference.isBlank() ? null : bankReference.strip();
         this.importKey = Objects.requireNonNull(importKey, "importKey");
         if (amount.signum() == 0) {

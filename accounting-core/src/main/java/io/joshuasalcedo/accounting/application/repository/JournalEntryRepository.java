@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.application.repository;
 
+import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntryId;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntry;
 import io.joshuasalcedo.accounting.domain.core.TransactionId;
@@ -19,6 +20,17 @@ public interface JournalEntryRepository extends Repository<JournalEntry, Journal
 
     /** Entries on the books (posted or voided) dated from {@code from} to {@code to}, both included. Drafts are left out. */
     List<JournalEntry> findPosted(ChartOfAccountsId chartId, LocalDate from, LocalDate to);
+
+    /**
+     * Entries on the books (posted or voided) dated on or before {@code upTo} with at least one line
+     * on {@code accountId}, with all their lines; what a bank reconciliation needs. The default
+     * filters {@link #findPostedUpTo}; storage should answer it with one indexed query.
+     */
+    default List<JournalEntry> findPostedForAccount(ChartOfAccountsId chartId, AccountId accountId, LocalDate upTo) {
+        return findPostedUpTo(chartId, upTo).stream()
+                .filter(e -> e.lines().stream().anyMatch(l -> l.accountId().equals(accountId)))
+                .toList();
+    }
 
     /** Entries on the books dated on or before {@code asOf}; what a ledger needs for balances on that date. */
     default List<JournalEntry> findPostedUpTo(ChartOfAccountsId chartId, LocalDate asOf) {

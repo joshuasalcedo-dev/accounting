@@ -1,7 +1,7 @@
 package io.joshuasalcedo.accounting.domain.core.report;
 
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
@@ -23,7 +23,7 @@ class ReportTest {
     private static final LocalDate FROM = LocalDate.of(2026, 1, 1);
     private static final LocalDate TO = LocalDate.of(2026, 12, 31);
 
-    private final ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+    private final ChartOfAccounts chart = TestCharts.general(PHP);
 
     private final IncomeStatement incomeStatement = new IncomeStatement(FROM, TO, PHP, List.of(
             balance("40000", "500000"),   // Sales

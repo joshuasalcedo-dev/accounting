@@ -1,0 +1,8 @@
+Code,Name,Account type,Detail type
+10500,Client trust account,Cash and cash equivalents,Client trust account
+22700,Commissions payable,Current liabilities,Commissions payable
+22800,Client funds held in trust,Current liabilities,Client trust accounts - liabilities
+40300,Commission income,Income,Commission income
+50100,Sub-agent commissions,Cost of Sales,Sales commissions - COS
+11100,Commissions receivable,Accounts receivable (A/R),Accounts receivable (A/R)
+22900,Due to principals,Current liabilities,Payouts payable

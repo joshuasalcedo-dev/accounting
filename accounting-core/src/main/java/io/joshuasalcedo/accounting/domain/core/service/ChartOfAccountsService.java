@@ -4,9 +4,12 @@ import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.AccountValidator;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccountsId;
+import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -14,6 +17,48 @@ import java.util.Objects;
  * Works only on the objects and lookups it is given; the caller loads, saves and publishes.
  */
 public final class ChartOfAccountsService {
+
+    /**
+     * Creates a business's own chart of accounts holding {@code accounts}, e.g. made from a starter
+     * template or copied from another business's chart. Accounts
+     * in other currencies get their currency enabled; child accounts are added under their parents,
+     * which must be in the list.
+     *
+     * @throws IllegalArgumentException if two accounts share a code, or a parent is missing or does
+     *                                  not fit its child
+     */
+    public ChartOfAccounts create(FiatCurrency baseCurrency, List<Account> accounts) {
+        return create(ChartOfAccountsId.newId(), baseCurrency, accounts);
+    }
+
+    /** As {@link #create(FiatCurrency, List)}, with a known id for the books. */
+    public ChartOfAccounts create(ChartOfAccountsId id, FiatCurrency baseCurrency, List<Account> accounts) {
+        Objects.requireNonNull(baseCurrency, "baseCurrency");
+        Objects.requireNonNull(accounts, "accounts");
+        ChartOfAccounts chart = ChartOfAccounts.create(id, baseCurrency);
+        accounts.stream().map(Account::currency).distinct()
+                .filter(currency -> !currency.equals(baseCurrency))
+                .forEach(chart::enableCurrency);
+        List<Account> waiting = new java.util.ArrayList<>(accounts);
+        while (!waiting.isEmpty()) {
+            List<Account> ready = waiting.stream()
+                    .filter(a -> a.parentId().map(p -> chart.find(p).isPresent()).orElse(true))
+                    .toList();
+            if (ready.isEmpty()) {
+                throw new IllegalArgumentException("Parent account " + waiting.getFirst().parentId().orElseThrow()
+                        + " of " + waiting.getFirst() + " is not in the list");
+            }
+            for (Account account : ready) {
+                if (account.parentId().isPresent()) {
+                    chart.addUnder(account.parentId().get(), account);
+                } else {
+                    chart.add(account);
+                }
+            }
+            waiting.removeAll(ready);
+        }
+        return chart;
+    }
 
     /**
      * Deactivates an account, but only if it holds nothing at the end of {@code asOf}: no balance in

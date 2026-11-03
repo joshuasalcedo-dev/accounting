@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountDetails;
@@ -32,7 +32,7 @@ class RestoreTest {
 
     @Test
     void aChartRestoresWithItsAccountsCurrenciesAndClosedPeriod() {
-        ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts chart = TestCharts.general(PHP);
         chart.enableCurrency(USD);
         chart.enableCurrency(CryptoCoin.BTC);
         chart.addUnder(BANK, Account.create(BDO, DetailType.CashAndCashEquivalents.SAVINGS, "BDO Savings", PHP));
@@ -71,7 +71,7 @@ class RestoreTest {
 
     @Test
     void journalEntriesRestoreInEveryState() {
-        ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts chart = TestCharts.general(PHP);
         chart.enableCurrency(USD);
         chart.add(Account.create(new AccountId("10300"), DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
         Account usd = chart.find(new AccountId("10300")).orElseThrow();
@@ -102,7 +102,7 @@ class RestoreTest {
 
     @Test
     void aStoredEntryThatDoesNotBalanceIsRefused() {
-        ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts chart = TestCharts.general(PHP);
         JournalEntry entry = JournalEntry.create(chart, DAY, "Sale")
                 .debit(chart.find(new AccountId("10100")).orElseThrow(), BigDecimal.TEN)
                 .credit(chart.find(new AccountId("40000")).orElseThrow(), BigDecimal.TEN);
@@ -112,14 +112,14 @@ class RestoreTest {
         tampered.set(1, JournalLine.credit(new AccountId("40000"), BigDecimal.ONE));
 
         assertThatThrownBy(() -> JournalEntry.restore(new JournalEntry.Snapshot(s.id(), s.chartId(), s.date(), s.description(),
-                s.currency(), s.transactionId(), s.referenceId(), tampered, s.status(), s.reversalOf(), s.reversedBy(), s.version())))
+                s.currency(), s.transactionId(), s.referenceId(), tampered, s.status(), s.reversalOf(), s.reversedBy(), s.kind(), s.version())))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("does not balance");
     }
 
     @Test
     void bankAccountsRestore() {
-        ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts chart = TestCharts.general(PHP);
         BankAccount bdo = BankAccount.create(chart.id(), BANK, "BDO Unibank", "Makati", "Joshua Salcedo", "1234");
 
         BankAccount restored = BankAccount.restore(bdo.snapshot());

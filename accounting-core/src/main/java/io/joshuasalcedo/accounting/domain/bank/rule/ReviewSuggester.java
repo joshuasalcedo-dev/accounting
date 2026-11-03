@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.rule;
 
+import io.joshuasalcedo.accounting.domain.bank.service.ImportRuleEngine;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
 
 import java.util.Arrays;
@@ -9,7 +10,7 @@ import java.util.Optional;
 
 /**
  * Port: proposes how to review a bank transaction. Import rules are one source
- * ({@link ImportRuleEngine#suggester}); an AI bookkeeper can be another, supplied from outside
+ * ({@code ImportRuleEngine#suggester}); an AI bookkeeper can be another, supplied from outside
  * the domain.
  */
 @FunctionalInterface

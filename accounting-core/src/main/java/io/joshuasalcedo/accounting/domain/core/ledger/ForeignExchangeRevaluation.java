@@ -43,7 +43,12 @@ public final class ForeignExchangeRevaluation {
      * @throws IllegalStateException if a rate is missing
      */
     public static Optional<JournalEntry> draft(Ledger ledger, LocalDate asOf, ExchangeRates rates, Account gainOrLoss) {
-        Objects.requireNonNull(ledger, "ledger");
+        return draft(Objects.requireNonNull(ledger, "ledger").balances(), asOf, rates, gainOrLoss);
+    }
+
+    /** As {@link #draft(Ledger, LocalDate, ExchangeRates, Account)}, from balances alone, e.g. a balance store's. */
+    public static Optional<JournalEntry> draft(Balances ledger, LocalDate asOf, ExchangeRates rates, Account gainOrLoss) {
+        Objects.requireNonNull(ledger, "balances");
         Objects.requireNonNull(asOf, "asOf");
         Objects.requireNonNull(rates, "rates");
         Objects.requireNonNull(gainOrLoss, "gainOrLoss");

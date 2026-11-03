@@ -1,10 +1,12 @@
 package io.joshuasalcedo.accounting.domain.core.journal;
 
+import io.joshuasalcedo.accounting.domain.core.Tag;
 import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.Aggregate;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.TransactionId;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
+import io.joshuasalcedo.accounting.domain.core.account.AccountCategory;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccountsId;
 import io.joshuasalcedo.accounting.domain.core.money.Currency;
@@ -53,8 +55,29 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
         VOIDED
     }
 
+    /** What the entry is for. Reports treat closing entries differently. */
+    public enum Kind {
+        /** An ordinary entry: a sale, a bill, a bank transaction, an adjustment. */
+        STANDARD,
+        /**
+         * A year-end closing entry: moves the year's income and expenses into retained earnings.
+         * The income statement leaves it out, so the year's results still show after closing.
+         */
+        CLOSING
+    }
+
     /** The longest reference id allowed. */
     public static final int MAX_REFERENCE_LENGTH = 100;
+
+    /** The longest description allowed. */
+    public static final int MAX_DESCRIPTION_LENGTH = 500;
+
+    /** {@code text} cut to fit a description, ending in "…" when it was cut. */
+    public static String fitDescription(String text) {
+        String trimmed = Objects.requireNonNull(text, "text").strip();
+        return trimmed.length() <= MAX_DESCRIPTION_LENGTH ? trimmed
+                : trimmed.substring(0, MAX_DESCRIPTION_LENGTH - 1).strip() + "…";
+    }
 
     private final ChartOfAccountsId chartId;
     private final LocalDate date;
@@ -66,6 +89,8 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     private Status status = Status.DRAFT;
     private JournalEntryId reversalOf; // the entry this one reverses, if it is a reversal
     private JournalEntryId reversedBy; // the reversal, once this entry is voided
+    private Kind kind = Kind.STANDARD;
+    private List<Tag> entryTags = List.of(); // given to every line; only while a draft
 
     private JournalEntry(JournalEntryId id, ChartOfAccountsId chartId, LocalDate date, String description,
                          FiatCurrency currency, TransactionId transactionId) {
@@ -97,6 +122,16 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                 Objects.requireNonNull(transactionId, "transactionId"));
     }
 
+    /**
+     * A new, empty closing entry dated {@code yearEnd}; see {@link Kind#CLOSING}. Fill it with
+     * {@link #closeOut} and one line on retained earnings. Usually drafted by {@code YearEndClosing}.
+     */
+    public static JournalEntry closing(ChartOfAccounts chart, LocalDate yearEnd, String description) {
+        JournalEntry entry = create(chart, yearEnd, description);
+        entry.kind = Kind.CLOSING;
+        return entry;
+    }
+
     // ---- building
 
     /**
@@ -111,9 +146,57 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
         return this;
     }
 
+    /**
+     * Tags every line of the entry, those already added and those added later, e.g.
+     * {@code tagAll(Tag.of("principal", "acme"))}. A line's own tag with the same key wins.
+     */
+    public JournalEntry tagAll(Tag... tags) {
+        ensureDraft();
+        List<Tag> added = List.of(tags);
+        entryTags = Tag.merge(entryTags, added);
+        lines.replaceAll(line -> line.withDefaultTags(added));
+        return this;
+    }
+
     /** Debits an account kept in the base currency. */
     public JournalEntry debit(Account account, BigDecimal amount) {
         return add(account, amount, Side.DEBIT);
+    }
+
+    /** Debits an account kept in the base currency, tagging the line. */
+    public JournalEntry debit(Account account, BigDecimal amount, Tag... tags) {
+        return tagLast(debit(account, amount), tags);
+    }
+
+    /** Credits an account kept in the base currency, tagging the line. */
+    public JournalEntry credit(Account account, BigDecimal amount, Tag... tags) {
+        return tagLast(credit(account, amount), tags);
+    }
+
+    /** Debits or credits an account kept in the base currency, tagging the line. */
+    public JournalEntry debitOrCredit(Account account, Side side, BigDecimal amount, Tag... tags) {
+        return tagLast(debitOrCredit(account, side, amount), tags);
+    }
+
+    /** Debits an account kept in another currency, tagging the line. */
+    public JournalEntry debit(Account account, BigDecimal foreignAmount, ExchangeRate rate, Tag... tags) {
+        return tagLast(debit(account, foreignAmount, rate), tags);
+    }
+
+    /** Credits an account kept in another currency, tagging the line. */
+    public JournalEntry credit(Account account, BigDecimal foreignAmount, ExchangeRate rate, Tag... tags) {
+        return tagLast(credit(account, foreignAmount, rate), tags);
+    }
+
+    private JournalEntry tagLast(JournalEntry entry, Tag[] tags) {
+        int last = lines.size() - 1;
+        lines.set(last, lines.get(last).withTags(List.of(tags)));
+        return entry;
+    }
+
+    /** Adds a line, with the entry's tags. */
+    private void addLine(JournalLine line) {
+        lines.add(entryTags.isEmpty() ? line : line.withDefaultTags(entryTags));
     }
 
     /** Credits an account kept in the base currency. */
@@ -152,7 +235,40 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                     + currency.code() + "; only foreign-currency accounts are revalued");
         }
         requireDecimals(baseAmount, currency);
-        lines.add(new JournalLine(account.id(), baseAmount, side, ForeignAmount.revaluation(account.currency())));
+        addLine(new JournalLine(account.id(), baseAmount, side, ForeignAmount.revaluation(account.currency())));
+        return this;
+    }
+
+    /**
+     * Empties an income or expense account at year end: {@code baseAmount} in the base currency
+     * and, for an account kept in another currency, {@code foreignAmount} in that currency, so both
+     * of its balances reach zero. Only on a closing entry. The account may be inactive.
+     *
+     * @param foreignAmount the account's own-currency balance; null for a base-currency account
+     */
+    public JournalEntry closeOut(Account account, Side side, BigDecimal baseAmount, BigDecimal foreignAmount) {
+        ensureDraft();
+        if (kind != Kind.CLOSING) {
+            throw new IllegalStateException("Only a closing entry closes out accounts");
+        }
+        Objects.requireNonNull(account, "account");
+        Objects.requireNonNull(side, "side");
+        if (account.category() != AccountCategory.REVENUE && account.category() != AccountCategory.EXPENSE) {
+            throw new IllegalArgumentException("Only income and expense accounts are closed out; " + account
+                    + " is " + account.category().singular());
+        }
+        requireDecimals(baseAmount, currency);
+        ForeignAmount foreign = null;
+        if (!account.currency().equals(currency)) {
+            BigDecimal own = foreignAmount == null ? BigDecimal.ZERO : foreignAmount;
+            requireDecimals(own, account.currency());
+            foreign = own.signum() == 0 ? ForeignAmount.revaluation(account.currency())
+                    : new ForeignAmount(account.currency(), own, new ExchangeRate(account.currency(), currency,
+                    baseAmount.divide(own, 10, java.math.RoundingMode.HALF_EVEN), date));
+        } else if (foreignAmount != null) {
+            throw new IllegalArgumentException("Account " + account.id() + " is in the base currency; it has no foreign amount");
+        }
+        addLine(new JournalLine(account.id(), baseAmount, side, foreign));
         return this;
     }
 
@@ -165,7 +281,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                     + currency.code());
         }
         requireDecimals(amount, currency);
-        lines.add(new JournalLine(account.id(), amount, side, null)); // checks the amount is positive
+        addLine(new JournalLine(account.id(), amount, side, null)); // checks the amount is positive
         return this;
     }
 
@@ -191,7 +307,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
             throw new IllegalArgumentException(foreignAmount + " " + account.currency().code()
                     + " is worth nothing in " + currency.code() + " at " + rate);
         }
-        lines.add(new JournalLine(account.id(), baseAmount, side,
+        addLine(new JournalLine(account.id(), baseAmount, side,
                 new ForeignAmount(account.currency(), foreignAmount, rate)));
         return this;
     }
@@ -208,7 +324,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
      *                                  in the chart, inactive or in another currency
      */
     public void post(ChartOfAccounts chart) {
-        post(chart, true);
+        post(chart, kind != Kind.CLOSING); // a closing entry also empties inactive accounts
     }
 
     private void post(ChartOfAccounts chart, boolean requireActiveAccounts) {
@@ -246,8 +362,8 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                     "Not balanced: debits " + totalDebits() + ", credits " + totalCredits());
         }
         status = Status.POSTED;
-        recordEvent(new JournalEvent.EntryPosted(id(), chartId, date, totalDebits(), currency, transactionId,
-                referenceId, reversalOf, DomainClock.now()));
+        recordEvent(new JournalEvent.EntryPosted(id(), chartId, date, description, kind, totalDebits(), currency,
+                transactionId, referenceId, reversalOf, lines, DomainClock.now()));
     }
 
     /**
@@ -268,11 +384,13 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
             throw new IllegalArgumentException("A reason is needed to void an entry");
         }
         JournalEntry reversal = new JournalEntry(JournalEntryId.newId(), chartId, date,
-                "Reversal of " + description + " (" + reason.strip() + ")", currency, transactionId);
+                fitDescription("Reversal of " + description + " (" + reason.strip() + ")"), currency, transactionId);
         reversal.referenceId = referenceId;
         reversal.reversalOf = id();
+        reversal.kind = kind;
         for (JournalLine line : lines) {
-            reversal.lines.add(new JournalLine(line.accountId(), line.amount(), line.side().opposite(), line.foreign()));
+            reversal.lines.add(new JournalLine(line.accountId(), line.amount(), line.side().opposite(), line.foreign(),
+                    line.tags()));
         }
         reversal.post(chart, false); // an account deactivated since can still be reversed
 
@@ -335,6 +453,10 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     /** The entry that reversed this one, once it is voided. */
     public Optional<JournalEntryId> reversedBy() { return Optional.ofNullable(reversedBy); }
 
+    public Kind kind() { return kind; }
+
+    public boolean isClosing() { return kind == Kind.CLOSING; }
+
     // ---- storage
 
     /**
@@ -344,20 +466,23 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
      * @param referenceId   null when none
      * @param reversalOf    null unless this entry is a reversal
      * @param reversedBy    null unless this entry is voided
+     * @param kind          standard or closing
      * @param version       the stored version; see {@link #version()}
      */
     public record Snapshot(JournalEntryId id, ChartOfAccountsId chartId, LocalDate date, String description,
                            FiatCurrency currency,
                            TransactionId transactionId, String referenceId, List<JournalLine> lines,
-                           Status status, JournalEntryId reversalOf, JournalEntryId reversedBy, long version) {
+                           Status status, JournalEntryId reversalOf, JournalEntryId reversedBy, Kind kind,
+                           long version) {
         public Snapshot {
             lines = List.copyOf(Objects.requireNonNull(lines, "lines"));
+            Objects.requireNonNull(kind, "kind");
         }
     }
 
     public Snapshot snapshot() {
         return new Snapshot(id(), chartId, date, description, currency, transactionId, referenceId, lines, status,
-                reversalOf, reversedBy, version());
+                reversalOf, reversedBy, kind, version());
     }
 
     /**
@@ -377,6 +502,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
         entry.status = Objects.requireNonNull(s.status(), "status");
         entry.reversalOf = s.reversalOf();
         entry.reversedBy = s.reversedBy();
+        entry.kind = s.kind();
         entry.restoreVersion(s.version());
         if (entry.affectsLedger() && (entry.lines.size() < 2 || !entry.isBalanced())) {
             throw new IllegalArgumentException("Stored entry " + s.id().value() + " is " + s.status()
@@ -396,6 +522,9 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
         String trimmed = description.strip();
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException("A journal entry needs a description");
+        }
+        if (trimmed.length() > MAX_DESCRIPTION_LENGTH) {
+            throw new IllegalArgumentException("A description must be at most " + MAX_DESCRIPTION_LENGTH + " characters");
         }
         return trimmed;
     }

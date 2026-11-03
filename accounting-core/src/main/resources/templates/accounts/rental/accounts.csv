@@ -1,0 +1,7 @@
+Code,Name,Account type,Detail type
+15300,Rental fleet and equipment,Fixed assets,Other fixed assets
+22700,Customer security deposits,Current liabilities,Customer deposits
+40300,Rental income,Income,Rental income
+40400,"Delivery, damage and late fees",Income,Service/Fee income
+50100,Fleet maintenance,Cost of Sales,Other costs of sales - COS
+50200,Booking platform fees,Cost of Sales,Platform and marketplace fees - COS

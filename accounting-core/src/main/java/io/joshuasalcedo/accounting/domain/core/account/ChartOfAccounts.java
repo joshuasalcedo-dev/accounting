@@ -45,7 +45,15 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
 
     /** A new, empty chart kept in {@code baseCurrency}. The base currency can never change. */
     public static ChartOfAccounts create(FiatCurrency baseCurrency) {
-        return new ChartOfAccounts(ChartOfAccountsId.newId(), baseCurrency);
+        return create(ChartOfAccountsId.newId(), baseCurrency);
+    }
+
+    /**
+     * A new, empty chart with a known id, e.g. one set in the application's configuration so the
+     * same books are found again on every start.
+     */
+    public static ChartOfAccounts create(ChartOfAccountsId id, FiatCurrency baseCurrency) {
+        return new ChartOfAccounts(Objects.requireNonNull(id, "id"), baseCurrency);
     }
 
     // ---- currencies
@@ -113,6 +121,53 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
         }
         this.closedThrough = closedThrough;
         recordEvent(new ChartOfAccountsEvent.BooksReopened(id(), closedThrough, DomainClock.now()));
+    }
+
+    /**
+     * A free code for a new top-level account of {@code type}: the next round hundred after the
+     * highest code of that type in use (e.g. 40400 after 40300), or else the first free one.
+     *
+     * @throws IllegalStateException if the type's range is full
+     */
+    public AccountId nextFreeId(AccountType type) {
+        Objects.requireNonNull(type, "type");
+        int highest = accounts.keySet().stream().mapToInt(id -> Integer.parseInt(id.value()))
+                .filter(code -> code >= type.firstCode() && code <= type.lastCode())
+                .max().orElse(type.firstCode() - 100);
+        int next = (highest / 100 + 1) * 100;
+        if (next >= type.firstCode() && next <= type.lastCode() && isFree(next)) {
+            return new AccountId(String.valueOf(next));
+        }
+        for (int step : new int[]{100, 10, 1}) {
+            for (int code = type.firstCode(); code <= type.lastCode(); code += step) {
+                if (isFree(code)) {
+                    return new AccountId(String.valueOf(code));
+                }
+            }
+        }
+        throw new IllegalStateException("Every code for " + type.displayName() + " is in use");
+    }
+
+    /**
+     * A free code for a new account under {@code parentId}: the parent's code plus 10, 20, ... in
+     * the parent's hundred (e.g. 40010 under 40000), or else any free code of the parent's type.
+     */
+    public AccountId nextFreeIdUnder(AccountId parentId) {
+        Account parent = require(parentId);
+        int code = Integer.parseInt(parent.id().value());
+        int hundredEnds = code - code % 100 + 99;
+        for (int step : new int[]{10, 1}) {
+            for (int candidate = code + step; candidate <= hundredEnds; candidate += step) {
+                if (isFree(candidate) && parent.type().accepts(new AccountId(String.valueOf(candidate)))) {
+                    return new AccountId(String.valueOf(candidate));
+                }
+            }
+        }
+        return nextFreeId(parent.type());
+    }
+
+    private boolean isFree(int code) {
+        return !accounts.containsKey(new AccountId(String.valueOf(code)));
     }
 
     /** Whether {@code date} falls in a closed period. */

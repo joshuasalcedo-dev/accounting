@@ -1,0 +1,18 @@
+# The industry folders here, one per line. Adding an industry: add its folder, then its name here.
+commission-agency
+construction
+fitness
+freelancer
+general
+healthcare
+manufacturing
+marketplace
+nonprofit
+personal
+professional-services
+property-management
+rental
+restaurant
+retail
+saas
+short-term-rental

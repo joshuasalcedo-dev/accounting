@@ -334,7 +334,9 @@ public sealed interface DetailType {
         AFFILIATE_AND_REFERRAL_INCOME("Affiliate and referral income"),
         LICENSING_AND_ROYALTY_INCOME("Licensing and royalty income"),
         ADVERTISING_AND_SPONSORSHIP_INCOME("Advertising and sponsorship income"),
-        TIPS_AND_DONATIONS_RECEIVED("Tips and donations received");
+        TIPS_AND_DONATIONS_RECEIVED("Tips and donations received"),
+        RENTAL_INCOME("Rental income"),
+        SALARY_AND_WAGES("Salary and wages");
 
         private final String displayName;
         private final boolean contra;
@@ -467,7 +469,13 @@ public sealed interface DetailType {
         MERCHANT_AND_PAYMENT_PROCESSING_FEES("Merchant and payment processing fees"),
         TRAINING_AND_EDUCATION("Training and education"),
         RECRUITMENT_AND_HIRING("Recruitment and hiring"),
-        EMPLOYER_STATUTORY_CONTRIBUTIONS("Employer statutory contributions");
+        EMPLOYER_STATUTORY_CONTRIBUTIONS("Employer statutory contributions"),
+        GROCERIES("Groceries"),
+        DINING_OUT("Dining out"),
+        HEALTHCARE("Healthcare"),
+        PERSONAL_CARE("Personal care"),
+        CLOTHING("Clothing"),
+        HOUSEHOLD("Household");
 
         private final String displayName;
         private final boolean contra;
@@ -491,7 +499,8 @@ public sealed interface DetailType {
         DEPRECIATION("Depreciation"),
         EXCHANGE_GAIN_OR_LOSS("Exchange gain or loss"),
         OTHER_EXPENSES("Other expenses"),
-        PENALTIES_AND_SETTLEMENTS("Penalties and settlements");
+        PENALTIES_AND_SETTLEMENTS("Penalties and settlements"),
+        RECONCILIATION_DISCREPANCIES("Reconciliation discrepancies");
 
         private final String displayName;
         private final boolean contra;

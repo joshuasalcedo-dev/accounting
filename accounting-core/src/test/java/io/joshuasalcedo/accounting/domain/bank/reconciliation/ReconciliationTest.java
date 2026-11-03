@@ -1,5 +1,7 @@
 package io.joshuasalcedo.accounting.domain.bank.reconciliation;
 
+import io.joshuasalcedo.accounting.domain.bank.service.ReconciledEntries;
+import io.joshuasalcedo.accounting.domain.bank.service.ReconciliationService;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
 import io.joshuasalcedo.accounting.domain.bank.rule.EntryTemplate;
@@ -7,7 +9,7 @@ import io.joshuasalcedo.accounting.domain.bank.service.BankReviewService;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntry;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntryId;
@@ -22,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 import static io.joshuasalcedo.accounting.domain.core.money.FiatCurrency.PHP;
@@ -43,7 +46,7 @@ class ReconciliationTest {
     private static final AccountId OWNERS_EQUITY = new AccountId("30000");
     private static final AccountId SALES = new AccountId("40000");
     private static final AccountId BANK_CHARGES = new AccountId("60100");
-    private static final AccountId RENT = new AccountId("61000");
+    private static final AccountId RENT = new AccountId("60800");
     private static final ExchangeRates NO_RATES = (from, to, date) -> Optional.empty();
 
     private final ReconciliationService reconciling = new ReconciliationService();
@@ -65,7 +68,7 @@ class ReconciliationTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.add(Account.create(GCASH, DetailType.CashAndCashEquivalents.E_WALLET, "GCash", PHP));
         bdo = BankAccount.create(chart.id(), CASH_IN_BANK, "BDO", null, "Joshua Salcedo", "1234");
         gcash = BankAccount.create(chart.id(), GCASH, "GCash", null, "Joshua Salcedo", "0917");
@@ -85,7 +88,7 @@ class ReconciliationTest {
     @Test
     void theFirstStatementBalancesWithTheBankFeedTickedForYou() {
         Reconciliation october = reconciling.start(chart, bdo, Optional.empty(), OCT_31, new BigDecimal("64950"));
-        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, october, reconciled);
+        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, october, reconciledFor(bdo));
 
         List<ReconciliationItem> ticked = reconciling.autoClear(october, candidates, List.of(payout, fee));
 
@@ -117,7 +120,7 @@ class ReconciliationTest {
         review.match(chart, bdo, rentClears, rentCheck, entryId -> List.of());
 
         Reconciliation november = reconciling.start(chart, bdo, Optional.of(october), NOV_30, new BigDecimal("62950"));
-        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, november, reconciled);
+        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, november, reconciledFor(bdo));
         reconciling.autoClear(november, candidates, List.of(rentClears));
 
         assertThat(november.beginningBalance()).isEqualByComparingTo("64950");
@@ -129,7 +132,7 @@ class ReconciliationTest {
     @Test
     void itCannotFinishUntilTheDifferenceIsZero() {
         Reconciliation october = reconciling.start(chart, bdo, Optional.empty(), OCT_31, new BigDecimal("64950"));
-        reconciling.autoClear(october, reconciling.candidates(ledger(), bdo, october, reconciled), List.of(payout, fee));
+        reconciling.autoClear(october, reconciling.candidates(ledger(), bdo, october, reconciledFor(bdo)), List.of(payout, fee));
 
         assertThatThrownBy(() -> complete(october))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("difference is 50000");
@@ -164,7 +167,7 @@ class ReconciliationTest {
     @Test
     void theStatementCanBeCorrectedWhileInProgress() {
         Reconciliation october = reconciling.start(chart, bdo, Optional.empty(), OCT_31, new BigDecimal("1"));
-        reconciling.autoClear(october, reconciling.candidates(ledger(), bdo, october, reconciled), List.of(payout, fee));
+        reconciling.autoClear(october, reconciling.candidates(ledger(), bdo, october, reconciledFor(bdo)), List.of(payout, fee));
 
         assertThatThrownBy(() -> october.changeStatement(OCT_15, BigDecimal.ONE))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("SERVICE FEE");
@@ -210,13 +213,13 @@ class ReconciliationTest {
         books.add(transfer);
 
         Reconciliation bdoOctober = reconciling.start(chart, bdo, Optional.empty(), OCT_31, new BigDecimal("59950"));
-        reconciling.autoClear(bdoOctober, reconciling.candidates(ledger(), bdo, bdoOctober, reconciled),
+        reconciling.autoClear(bdoOctober, reconciling.candidates(ledger(), bdo, bdoOctober, reconciledFor(bdo)),
                 List.of(payout, fee, toGcash));
-        bdoOctober.clear(item(reconciling.candidates(ledger(), bdo, bdoOctober, reconciled), opening.id()));
+        bdoOctober.clear(item(reconciling.candidates(ledger(), bdo, bdoOctober, reconciledFor(bdo)), opening.id()));
         complete(bdoOctober);
 
         Reconciliation gcashOctober = reconciling.start(chart, gcash, Optional.empty(), OCT_31, new BigDecimal("5000"));
-        List<ReconciliationItem> gcashItems = reconciling.candidates(ledger(), gcash, gcashOctober, reconciled);
+        List<ReconciliationItem> gcashItems = reconciling.candidates(ledger(), gcash, gcashOctober, reconciledFor(gcash));
 
         assertThat(gcashItems).singleElement().satisfies(i -> {
             assertThat(i.entryId()).isEqualTo(transfer.id());
@@ -234,7 +237,7 @@ class ReconciliationTest {
         books.add(review.add(chart, dollars, wire, EntryTemplate.to(SALES), rates).entry().orElseThrow());
 
         Reconciliation october = reconciling.start(chart, dollars, Optional.empty(), OCT_31, new BigDecimal("300.00"));
-        reconciling.autoClear(october, reconciling.candidates(ledger(), dollars, october, reconciled), List.of(wire));
+        reconciling.autoClear(october, reconciling.candidates(ledger(), dollars, october, reconciledFor(dollars)), List.of(wire));
 
         assertThat(october.clearedDeposits()).isEqualByComparingTo("300.00");
         assertThat(october.isBalanced()).isTrue();
@@ -254,7 +257,7 @@ class ReconciliationTest {
 
     private Reconciliation completedOctober() {
         Reconciliation october = reconciling.start(chart, bdo, Optional.empty(), OCT_31, new BigDecimal("64950"));
-        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, october, reconciled);
+        List<ReconciliationItem> candidates = reconciling.candidates(ledger(), bdo, october, reconciledFor(bdo));
         reconciling.autoClear(october, candidates, List.of(payout, fee));
         october.clear(item(candidates, opening.id()));
         complete(october);
@@ -263,7 +266,7 @@ class ReconciliationTest {
 
     private void complete(Reconciliation reconciliation) {
         BankAccount bankAccount = reconciliation.bankAccountId().equals(bdo.id()) ? bdo : gcash;
-        reconciling.complete(reconciliation, ledger(), bankAccount, reconciled);
+        reconciling.complete(reconciliation, ledger(), bankAccount, reconciledFor(bankAccount));
         stored.add(reconciliation);
     }
 
@@ -295,5 +298,11 @@ class ReconciliationTest {
 
     private static ReconciliationItem item(List<ReconciliationItem> items, JournalEntryId entryId) {
         return items.stream().filter(i -> i.entryId().equals(entryId)).findFirst().orElseThrow();
+    }
+
+    /** What a repository's findReconciledEntries gives: entries cleared by the bank account's completed reconciliations. */
+    private Set<JournalEntryId> reconciledFor(BankAccount bank) {
+        return stored.stream().filter(r -> r.isCompleted() && r.bankAccountId().equals(bank.id()))
+                .flatMap(r -> r.clearedEntries().stream()).collect(java.util.stream.Collectors.toSet());
     }
 }

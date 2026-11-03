@@ -1,0 +1,7 @@
+Code,Name,Account type,Detail type
+10500,Client trust account,Cash and cash equivalents,Client trust account
+12600,Unbilled work in progress,Current assets,Unbilled revenue
+22700,Client funds held in trust,Current liabilities,Client trust accounts - liabilities
+22800,Client retainers,Current liabilities,Customer deposits
+40300,Professional fees,Income,Service/Fee income
+50100,Subcontracted services,Cost of Sales,Contractor costs - COS

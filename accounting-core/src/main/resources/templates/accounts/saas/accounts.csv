@@ -1,0 +1,9 @@
+Code,Name,Account type,Detail type
+12600,Unbilled revenue,Current assets,Unbilled revenue
+18100,Capitalised software,Non-current assets,Capitalised software
+18900,Accumulated amortisation,Non-current assets,Accumulated amortisation of non-current assets
+40300,Subscription revenue,Income,Subscription revenue
+50100,Hosting and infrastructure,Cost of Sales,Hosting and infrastructure - COS
+50200,AI and API usage,Cost of Sales,AI and API usage - COS
+50300,Payment processing fees,Cost of Sales,Payment processing fees - COS
+90400,Amortisation,Other expense,Amortisation

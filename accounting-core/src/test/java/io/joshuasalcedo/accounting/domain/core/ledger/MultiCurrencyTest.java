@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.ledger;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
@@ -47,7 +47,7 @@ class MultiCurrencyTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.enableCurrency(USD);
         chart.add(Account.create(USD_BANK, DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
         chart.add(Account.create(USD_RECEIVABLE, DetailType.AccountsReceivable.ACCOUNTS_RECEIVABLE_A_R, "Receivables - USD", USD));

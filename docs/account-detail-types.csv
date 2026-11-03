@@ -127,6 +127,8 @@ Revenue,Income,Affiliate and referral income,,Added
 Revenue,Income,Licensing and royalty income,,Added
 Revenue,Income,Advertising and sponsorship income,,Added
 Revenue,Income,Tips and donations received,,Added
+Revenue,Income,Rental income,Rent earned from property, vehicles or equipment,Added
+Revenue,Income,Salary and wages,A person's pay from an employer,Added
 Revenue,Other income,Dividend income,,QuickBooks
 Revenue,Other income,Interest earned,,QuickBooks
 Revenue,Other income,Loss of disposal of assets,,QuickBooks
@@ -206,9 +208,16 @@ Expense,Expenses,Merchant and payment processing fees,,Added
 Expense,Expenses,Training and education,,Added
 Expense,Expenses,Recruitment and hiring,,Added
 Expense,Expenses,Employer statutory contributions,,Added
+Expense,Expenses,Groceries,Food and household supplies for home,Added
+Expense,Expenses,Dining out,Meals bought outside the home,Added
+Expense,Expenses,Healthcare,Doctors, medicine and other health costs,Added
+Expense,Expenses,Personal care,Haircuts, toiletries and similar,Added
+Expense,Expenses,Clothing,Clothes and shoes,Added
+Expense,Expenses,Household,Home goods, repairs and upkeep,Added
 Expense,Other expense,Amortisation,,QuickBooks
 Expense,Other expense,BAS roundoff gain or loss,,QuickBooks
 Expense,Other expense,Depreciation,,QuickBooks
 Expense,Other expense,Exchange gain or loss,,QuickBooks
 Expense,Other expense,Other expenses,,QuickBooks
 Expense,Other expense,Penalties and settlements,,QuickBooks
+Expense,Other expense,Reconciliation discrepancies,Small differences found when reconciling a bank statement,Added

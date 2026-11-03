@@ -1,11 +1,16 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.bank.review.ImportResult;
+import io.joshuasalcedo.accounting.domain.bank.statement.BankStatement;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementLine;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementProblem;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementReader;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +42,7 @@ class StatementContractTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         bdo = BankAccount.create(chart.id(), new AccountId("10200"), "BDO", null, "Joshua Salcedo", "1234");
     }
 
@@ -119,8 +124,8 @@ class StatementContractTest {
         BankStatement bad = new BankStatement("BDO CSV", PHP, null, null, new BigDecimal("10000"), null,
                 List.of(line(NOV_1, "25000", "99999", "SALARY")));
 
-        BankStatementImport.Result ok = importer.importStatement(chart, bdo, good, alreadyImported);
-        BankStatementImport.Result refused = importer.importStatement(chart, bdo, bad, alreadyImported);
+        ImportResult ok = importer.importStatement(chart, bdo, good, alreadyImported);
+        ImportResult refused = importer.importStatement(chart, bdo, bad, alreadyImported);
 
         assertThat(ok.hasProblems()).isFalse();
         assertThat(ok.imported()).hasSize(2);

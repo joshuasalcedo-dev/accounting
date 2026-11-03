@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.journal;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
@@ -25,8 +25,8 @@ class SeparateBooksTest {
     private static final AccountId CASH = new AccountId("10100");
     private static final AccountId SALES = new AccountId("40000");
 
-    private final ChartOfAccounts shopA = DefaultChartOfAccounts.create(PHP);
-    private final ChartOfAccounts shopB = DefaultChartOfAccounts.create(PHP);
+    private final ChartOfAccounts shopA = TestCharts.general(PHP);
+    private final ChartOfAccounts shopB = TestCharts.general(PHP);
 
     @Test
     void anEntryBelongsToTheChartItWasCreatedFor() {

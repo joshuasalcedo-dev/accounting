@@ -22,8 +22,25 @@ import java.util.Set;
 public final class BankAccountService {
 
     /** The account types a bank account can be linked to. */
-    public static final Set<AccountType> LINKABLE_TYPES =
-            Set.of(AccountType.CASH_AND_CASH_EQUIVALENTS, AccountType.CREDIT_CARD);
+    /**
+     * The accounts an outside party keeps and sends statements for, so they can be linked and
+     * imported: banks and e-wallets, cards, platform and payment processor balances, crypto and
+     * brokerage, loans and credit lines. Never cash on hand (you count it yourself), income,
+     * expenses or equity (what imported lines are booked to), or internal accounts.
+     */
+    public static final Set<DetailType> STATEMENT_DETAILS = Set.of(
+            DetailType.CashAndCashEquivalents.CASH_AND_CASH_EQUIVALENTS, DetailType.CashAndCashEquivalents.SAVINGS,
+            DetailType.CashAndCashEquivalents.TRANSACTION, DetailType.CashAndCashEquivalents.MONEY_MARKET,
+            DetailType.CashAndCashEquivalents.E_WALLET, DetailType.CashAndCashEquivalents.CLIENT_TRUST_ACCOUNT,
+            DetailType.CashAndCashEquivalents.RENTS_HELD_IN_TRUST,
+            DetailType.CreditCard.CREDIT_CARD,
+            DetailType.CurrentAssets.PAYMENT_PROCESSOR_BALANCES, DetailType.CurrentAssets.FUNDS_HELD_BY_PLATFORMS,
+            DetailType.CurrentAssets.INVESTMENTS_OTHER,
+            DetailType.NonCurrentAssets.DIGITAL_ASSETS, DetailType.NonCurrentAssets.INVESTMENTS,
+            DetailType.NonCurrentAssets.LONG_TERM_INVESTMENTS,
+            DetailType.CurrentLiabilities.LINE_OF_CREDIT, DetailType.CurrentLiabilities.LOAN_PAYABLE,
+            DetailType.NonCurrentLiabilities.BANK_LOANS, DetailType.NonCurrentLiabilities.LONG_TERM_BORROWINGS,
+            DetailType.NonCurrentLiabilities.LONG_TERM_DEBT, DetailType.NonCurrentLiabilities.NOTES_PAYABLE);
 
     /**
      * Creates a bank account for a ledger account already in {@code chart}.
@@ -101,12 +118,13 @@ public final class BankAccountService {
      */
     public static void requireLinkable(Account account) {
         Objects.requireNonNull(account, "account");
-        if (!LINKABLE_TYPES.contains(account.type())) {
-            throw new IllegalArgumentException("Account " + account + " is " + account.type().displayName()
-                    + "; a bank account links only to Cash and cash equivalents or Credit card accounts");
-        }
         if (account.detailType() == DetailType.CashAndCashEquivalents.CASH_ON_HAND) {
             throw new IllegalArgumentException("Account " + account + " is cash on hand, not a bank account");
+        }
+        if (!STATEMENT_DETAILS.contains(account.detailType())) {
+            throw new IllegalArgumentException("Account " + account + " is " + account.detailType().displayName()
+                    + "; statements are imported only for accounts an outside party keeps: banks, e-wallets, cards,"
+                    + " platform and payment processor balances, crypto and brokerage, loans");
         }
         if (!account.isActive()) {
             throw new IllegalArgumentException("Account " + account + " is inactive");

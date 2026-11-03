@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.rule;
 
+import io.joshuasalcedo.accounting.domain.DomainIds;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -11,6 +12,6 @@ public record ImportRuleId(UUID value) {
     }
 
     public static ImportRuleId newId() {
-        return new ImportRuleId(UUID.randomUUID());
+        return new ImportRuleId(DomainIds.next());
     }
 }

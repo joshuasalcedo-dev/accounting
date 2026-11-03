@@ -1,0 +1,55 @@
+Code,Name,Account type,Detail type
+10100,Cash on hand,Cash and cash equivalents,Cash on hand
+10200,Cash in bank,Cash and cash equivalents,Cash and cash equivalents
+11000,Accounts receivable,Accounts receivable (A/R),Accounts receivable (A/R)
+12000,Allowance for bad debts,Current assets,Allowance for bad debts
+12100,Inventory,Current assets,Inventory
+12200,Prepaid expenses,Current assets,Prepaid expenses
+12300,Input VAT,Current assets,Input VAT
+12400,Undeposited funds,Current assets,Undeposited funds
+12500,Payment processor balances,Current assets,Payment processor balances
+15000,Furniture and fixtures,Fixed assets,Furniture and fixtures
+15100,Machinery and equipment,Fixed assets,Machinery and equipment
+15200,Vehicles,Fixed assets,Vehicles
+15900,Accumulated depreciation,Fixed assets,"Accumulated depreciation on property, plant and equipment"
+18000,Security deposits,Non-current assets,Security deposits
+20000,Accounts payable,Accounts payable (A/P),Accounts payable (A/P)
+21000,Credit card,Credit card,Credit card
+22000,Accrued liabilities,Current liabilities,Accrued liabilities
+22100,Payroll liabilities,Current liabilities,Payroll liabilities
+22200,Output VAT,Current liabilities,Output VAT
+22300,Withholding tax payable,Current liabilities,Withholding tax payable
+22400,Income tax payable,Current liabilities,Income tax payable
+22500,Deferred revenue,Current liabilities,Deferred revenue
+22600,Loan payable,Current liabilities,Loan payable
+25000,Long-term debt,Non-current liabilities,Long-term debt
+30000,Owner's equity,Owner's equity,Owner's equity
+30100,Owner's drawings,Owner's equity,Partner distributions
+30200,Opening balance equity,Owner's equity,Opening balance equity
+30300,Retained earnings,Owner's equity,Retained earnings
+40000,Sales,Income,Sales of product income
+40100,Service income,Income,Service/Fee income
+40200,Discounts and refunds given,Income,Discounts/Refunds given
+50000,Cost of sales,Cost of Sales,Cost of sales
+60000,Advertising and promotion,Expenses,Advertising/Promotional
+60100,Bank charges,Expenses,Bank charges
+60200,Contractors and freelancers,Expenses,Contractors and freelancers
+60300,Insurance,Expenses,Insurance
+60400,Interest expense,Expenses,Interest paid
+60500,Legal and professional fees,Expenses,Legal and professional fees
+60600,Office and administrative expenses,Expenses,Office/General administrative expenses
+60700,Payroll expenses,Expenses,Payroll expenses
+60800,Rent,Expenses,Rent or lease of buildings
+60900,Repairs and maintenance,Expenses,Repair and maintenance
+61000,Software subscriptions,Expenses,Software subscriptions
+61100,Supplies and materials,Expenses,Supplies and materials
+61200,Taxes and licenses,Expenses,Taxes paid
+61300,Telephone and internet,Expenses,Telephone and internet
+61400,Travel,Expenses,Travel
+61500,Utilities,Expenses,Utilities
+80000,Interest income,Other income,Interest earned
+80100,Other income,Other income,Other miscellaneous income
+90000,Depreciation,Other expense,Depreciation
+90100,Foreign exchange gain or loss,Other expense,Exchange gain or loss
+90200,Other expenses,Other expense,Other expenses
+90300,Reconciliation discrepancies,Other expense,Reconciliation discrepancies

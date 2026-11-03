@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.service;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
@@ -41,7 +41,7 @@ class CoreServicesTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.enableCurrency(USD);
         chart.add(Account.create(USD_SAVINGS, DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
     }
@@ -83,7 +83,7 @@ class CoreServicesTest {
 
     @Test
     void theSameReferenceInAnotherBusinessIsFine() {
-        ChartOfAccounts otherBooks = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts otherBooks = TestCharts.general(PHP);
         JournalEntry theirs = JournalEntry.create(otherBooks, NOV_3, "Their sale").withReference("OR-0001")
                 .debit(otherBooks.find(CASH).orElseThrow(), BigDecimal.TEN)
                 .credit(otherBooks.find(SALES).orElseThrow(), BigDecimal.TEN);

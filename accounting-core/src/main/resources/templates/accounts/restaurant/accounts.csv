@@ -1,0 +1,10 @@
+Code,Name,Account type,Detail type
+12600,Food and beverage inventory,Current assets,Inventory
+22700,Tips payable,Current liabilities,Other current liabilities
+22800,Gift cards,Current liabilities,Gift cards and store credit
+40300,Food sales,Income,Sales - retail
+40400,Beverage sales,Income,Sales - retail
+50100,Food costs,Cost of Sales,Supplies and materials - COS
+50200,Beverage costs,Cost of Sales,Other costs of sales - COS
+50300,Kitchen labour,Cost of Sales,Cost of labour - COS
+50400,Delivery app fees,Cost of Sales,Platform and marketplace fees - COS

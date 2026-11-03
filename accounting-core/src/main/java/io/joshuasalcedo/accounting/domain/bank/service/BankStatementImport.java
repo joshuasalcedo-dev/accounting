@@ -1,5 +1,10 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.Side;
+import io.joshuasalcedo.accounting.domain.bank.review.ImportResult;
+import io.joshuasalcedo.accounting.domain.bank.statement.BankStatement;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementLine;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementProblem;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
@@ -33,25 +38,6 @@ import java.util.Set;
  */
 public final class BankStatementImport {
 
-    /**
-     * What an import did.
-     *
-     * @param imported the new bank transactions; save them
-     * @param skipped  the lines already imported before, or repeated in the file with the same bank reference
-     * @param problems what is wrong with the statement; when there are any, nothing was imported
-     */
-    public record Result(List<BankTransaction> imported, List<StatementLine> skipped, List<StatementProblem> problems) {
-        public Result {
-            imported = List.copyOf(imported);
-            skipped = List.copyOf(skipped);
-            problems = List.copyOf(problems);
-        }
-
-        public boolean hasProblems() {
-            return !problems.isEmpty();
-        }
-    }
-
     private final StatementCheck check = new StatementCheck();
 
     /**
@@ -60,13 +46,15 @@ public final class BankStatementImport {
      * @param alreadyImported finds keys imported before, e.g. {@code bankTransactionRepository::existsByImportKey}
      * @throws IllegalArgumentException if the bank account is not in {@code chart}
      */
-    public Result importStatement(ChartOfAccounts chart, BankAccount bankAccount, BankStatement statement,
+    public ImportResult importStatement(ChartOfAccounts chart, BankAccount bankAccount, BankStatement statement,
                                   ImportedKeys alreadyImported) {
         Objects.requireNonNull(statement, "statement");
         Account ledgerAccount = ledgerAccount(chart, bankAccount);
-        List<StatementProblem> problems = check.check(statement, ledgerAccount.currency());
+        // a card or loan statement shows what you owe as positive; money in is positive here
+        BankStatement asCounted = ledgerAccount.normalSide() == Side.CREDIT ? statement.withBalancesNegated() : statement;
+        List<StatementProblem> problems = check.check(asCounted, ledgerAccount.currency());
         if (!problems.isEmpty()) {
-            return new Result(List.of(), List.of(), problems);
+            return new ImportResult(List.of(), List.of(), problems);
         }
         return importLines(chart, bankAccount, statement.lines(), alreadyImported);
     }
@@ -79,7 +67,7 @@ public final class BankStatementImport {
      * @throws IllegalArgumentException if the bank account is not in {@code chart}, or a line's amount
      *                                  has more decimals than the account's currency allows
      */
-    public Result importLines(ChartOfAccounts chart, BankAccount bankAccount, List<StatementLine> lines,
+    public ImportResult importLines(ChartOfAccounts chart, BankAccount bankAccount, List<StatementLine> lines,
                               ImportedKeys alreadyImported) {
         Objects.requireNonNull(lines, "lines");
         Objects.requireNonNull(alreadyImported, "alreadyImported");
@@ -98,7 +86,7 @@ public final class BankStatementImport {
             imported.add(BankTransaction.imported(bankAccount, ledgerAccount.currency(), line.date(),
                     line.amount(), line.description(), line.bankReference(), key));
         }
-        return new Result(imported, skipped, List.of());
+        return new ImportResult(imported, skipped, List.of());
     }
 
     private static Account ledgerAccount(ChartOfAccounts chart, BankAccount bankAccount) {

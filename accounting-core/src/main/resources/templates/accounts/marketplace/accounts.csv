@@ -1,0 +1,7 @@
+Code,Name,Account type,Detail type
+12600,Funds held by platforms,Current assets,Funds held by platforms
+22700,Payouts payable to sellers,Current liabilities,Payouts payable
+40300,Marketplace sales,Income,Platform and marketplace sales
+40400,Commission income,Income,Commission income
+50100,Seller and creator payouts,Cost of Sales,Revenue share and payouts - COS
+50200,Payment processing fees,Cost of Sales,Payment processing fees - COS

@@ -1,0 +1,9 @@
+Code,Name,Account type,Detail type
+12600,Retainage receivable,Current assets,Retainage
+12700,Costs in excess of billings,Current assets,Unbilled revenue
+22700,Billings in excess of costs,Current liabilities,Deferred revenue
+40300,Contract revenue,Income,Service/Fee income
+50100,Job materials,Cost of Sales,Supplies and materials - COS
+50200,Subcontractors,Cost of Sales,Contractor costs - COS
+50300,Job labour,Cost of Sales,Cost of labour - COS
+50400,Equipment rental,Cost of Sales,Equipment rental - COS

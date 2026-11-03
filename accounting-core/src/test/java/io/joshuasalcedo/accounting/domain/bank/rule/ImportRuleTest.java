@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.rule;
 
+import io.joshuasalcedo.accounting.domain.bank.service.ImportRuleEngine;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
@@ -16,7 +17,7 @@ import io.joshuasalcedo.accounting.domain.bank.rule.RuleCondition.DescriptionSta
 import io.joshuasalcedo.accounting.domain.core.account.AccountCategory;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntryId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class ImportRuleTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         bdo = BankAccount.create(chart.id(), BANK, "BDO", null, "Joshua Salcedo", "1234");
     }
 

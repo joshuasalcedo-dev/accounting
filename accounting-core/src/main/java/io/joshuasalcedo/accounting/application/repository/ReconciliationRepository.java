@@ -7,6 +7,7 @@ import io.joshuasalcedo.accounting.domain.core.journal.JournalEntryId;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Port for storing bank reconciliations. */
 public interface ReconciliationRepository extends Repository<Reconciliation, ReconciliationId> {
@@ -19,4 +20,10 @@ public interface ReconciliationRepository extends Repository<Reconciliation, Rec
 
     /** The completed reconciliations that cleared this entry. */
     List<Reconciliation> findCompletedByEntry(JournalEntryId entryId);
+
+    /**
+     * Every entry the bank account's completed reconciliations cleared, in one go: what can no
+     * longer be ticked in a new reconciliation.
+     */
+    Set<JournalEntryId> findReconciledEntries(BankAccountId bankAccountId);
 }

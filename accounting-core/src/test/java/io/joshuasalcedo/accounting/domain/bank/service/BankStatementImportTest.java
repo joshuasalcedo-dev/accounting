@@ -1,12 +1,14 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.bank.review.ImportResult;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementLine;
 import io.joshuasalcedo.accounting.domain.bank.BankTransactionEvent;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankTransaction;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,13 +44,13 @@ class BankStatementImportTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         bdo = BankAccount.create(chart.id(), BANK, "BDO", null, "Joshua Salcedo", "1234");
     }
 
     @Test
     void importsEveryLineForReview() {
-        BankStatementImport.Result result = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
+        ImportResult result = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
 
         assertThat(result.imported()).hasSize(4).allSatisfy(t -> {
             assertThat(t.status()).isEqualTo(BankTransaction.Status.FOR_REVIEW);
@@ -65,7 +67,7 @@ class BankStatementImportTest {
 
     @Test
     void twoIdenticalLinesOnTheSameDayAreBothKept() {
-        BankStatementImport.Result result = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
+        ImportResult result = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
 
         List<BankTransaction> coffees = result.imported().stream()
                 .filter(t -> t.description().equals("COFFEE SHOP")).toList();
@@ -77,7 +79,7 @@ class BankStatementImportTest {
     void importingTheSameStatementAgainAddsNothing() {
         saved.addAll(importer.importLines(chart, bdo, novemberStatement, alreadyImported).imported());
 
-        BankStatementImport.Result again = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
+        ImportResult again = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
 
         assertThat(again.imported()).isEmpty();
         assertThat(again.skipped()).hasSize(4);
@@ -87,7 +89,7 @@ class BankStatementImportTest {
     void anOverlappingStatementOnlyAddsTheNewLines() {
         saved.addAll(importer.importLines(chart, bdo, novemberStatement.subList(0, 2), alreadyImported).imported());
 
-        BankStatementImport.Result rest = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
+        ImportResult rest = importer.importLines(chart, bdo, novemberStatement, alreadyImported);
 
         assertThat(rest.imported()).extracting(BankTransaction::description)
                 .containsExactly("COFFEE SHOP", "GRAB*RIDE MANILA");
@@ -100,7 +102,7 @@ class BankStatementImportTest {
                 new StatementLine(NOV_1, new BigDecimal("-50"), "COFFEE SHOP", "TX-001"),
                 new StatementLine(NOV_1, new BigDecimal("-50"), "COFFEE SHOP", "TX-001")); // repeated in the file
 
-        BankStatementImport.Result result = importer.importLines(chart, bdo, lines, alreadyImported);
+        ImportResult result = importer.importLines(chart, bdo, lines, alreadyImported);
 
         assertThat(result.imported()).singleElement().satisfies(t -> {
             assertThat(t.importKey()).isEqualTo("ref:TX-001");
@@ -124,7 +126,7 @@ class BankStatementImportTest {
         chart.add(Account.create(usdSavings, DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
         BankAccount dollars = BankAccount.create(chart.id(), usdSavings, "BDO", null, "J", "5678");
 
-        BankStatementImport.Result result = importer.importLines(chart, dollars,
+        ImportResult result = importer.importLines(chart, dollars,
                 List.of(StatementLine.of(NOV_1, "100.25", "WIRE IN")), ImportedKeys.none());
 
         assertThat(result.imported().getFirst().currency()).isEqualTo(USD);
@@ -136,7 +138,7 @@ class BankStatementImportTest {
 
     @Test
     void refusesABankAccountFromAnotherSetOfBooks() {
-        ChartOfAccounts otherBooks = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts otherBooks = TestCharts.general(PHP);
 
         assertThatThrownBy(() -> importer.importLines(otherBooks, bdo, novemberStatement, alreadyImported))
                 .isInstanceOf(IllegalArgumentException.class)

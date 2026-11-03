@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.reconciliation;
 
+import io.joshuasalcedo.accounting.domain.bank.service.ReconciliationService;
 import io.joshuasalcedo.accounting.domain.Aggregate;
 import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;

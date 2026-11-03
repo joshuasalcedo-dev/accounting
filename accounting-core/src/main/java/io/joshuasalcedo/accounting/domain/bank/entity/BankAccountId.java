@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.entity;
 
+import io.joshuasalcedo.accounting.domain.DomainIds;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -11,6 +12,6 @@ public record BankAccountId(UUID value) {
     }
 
     public static BankAccountId newId() {
-        return new BankAccountId(UUID.randomUUID());
+        return new BankAccountId(DomainIds.next());
     }
 }

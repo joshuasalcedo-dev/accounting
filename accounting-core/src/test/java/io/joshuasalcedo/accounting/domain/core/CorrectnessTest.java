@@ -7,7 +7,7 @@ import io.joshuasalcedo.accounting.domain.core.account.AccountDetails;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccountsEvent;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 import io.joshuasalcedo.accounting.domain.core.journal.JournalEntry;
 import io.joshuasalcedo.accounting.domain.core.ledger.Ledger;
@@ -40,7 +40,7 @@ class CorrectnessTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
     }
 
     @AfterEach
@@ -145,14 +145,14 @@ class CorrectnessTest {
         JournalEntry.Snapshot s = sale.snapshot();
         JournalEntry storedAtVersion7 = JournalEntry.restore(new JournalEntry.Snapshot(s.id(), s.chartId(), s.date(),
                 s.description(), s.currency(), s.transactionId(), s.referenceId(), s.lines(), s.status(),
-                s.reversalOf(), s.reversedBy(), 7));
+                s.reversalOf(), s.reversedBy(), s.kind(), 7));
 
         assertThat(storedAtVersion7.version()).isEqualTo(7);
         assertThat(storedAtVersion7.snapshot().version()).isEqualTo(7);
         assertThat(ChartOfAccounts.restore(chart.snapshot()).version()).isZero();
         assertThatThrownBy(() -> JournalEntry.restore(new JournalEntry.Snapshot(s.id(), s.chartId(), s.date(),
                 s.description(), s.currency(), s.transactionId(), s.referenceId(), s.lines(), s.status(),
-                s.reversalOf(), s.reversedBy(), -1)))
+                s.reversalOf(), s.reversedBy(), s.kind(), -1)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -1,5 +1,8 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
+import io.joshuasalcedo.accounting.domain.bank.statement.BankStatement;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementLine;
+import io.joshuasalcedo.accounting.domain.bank.statement.StatementProblem;
 import io.joshuasalcedo.accounting.domain.core.money.Currency;
 
 import java.math.BigDecimal;

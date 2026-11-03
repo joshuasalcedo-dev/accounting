@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.service;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.bank.BankAccountEvent;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
@@ -35,7 +35,7 @@ class BankAccountServiceTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.addUnder(BANK, Account.create(BDO, DetailType.CashAndCashEquivalents.SAVINGS, "BDO Savings", PHP));
         chart.enableCurrency(USD);
         chart.add(Account.create(USD_SAVINGS, DetailType.CashAndCashEquivalents.SAVINGS, "BDO Dollar Savings", USD));
@@ -74,7 +74,7 @@ class BankAccountServiceTest {
     void refusesTheWrongKindOfAccount() {
         assertThatThrownBy(() -> service.create(chart, new AccountId("40000"), linked, "BDO", null, "J", "1234"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Income");
+                .hasMessageContaining("an outside party keeps");
         assertThatThrownBy(() -> service.create(chart, new AccountId("10100"), linked, "BDO", null, "J", "1234"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("cash on hand");
@@ -130,7 +130,7 @@ class BankAccountServiceTest {
     @Test
     void refusesABankAccountFromAnotherSetOfBooks() {
         BankAccount bdo = service.create(chart, BDO, linked, "BDO", null, "J", "1234");
-        ChartOfAccounts otherBooks = DefaultChartOfAccounts.create(PHP);
+        ChartOfAccounts otherBooks = TestCharts.general(PHP);
 
         assertThatThrownBy(() -> service.ledgerAccount(otherBooks, bdo))
                 .isInstanceOf(IllegalArgumentException.class)

@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.journal;
 
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
@@ -30,7 +30,7 @@ class VoidAndClosedPeriodTest {
 
     @BeforeEach
     void setUp() {
-        chart = DefaultChartOfAccounts.create(PHP);
+        chart = TestCharts.general(PHP);
         chart.pullEvents();
     }
 
@@ -102,7 +102,7 @@ class VoidAndClosedPeriodTest {
 
     @Test
     void anEntryCanOnlyBePostedToItsOwnBooks() {
-        ChartOfAccounts otherBooks = DefaultChartOfAccounts.create(PHP); // same account codes, other business
+        ChartOfAccounts otherBooks = TestCharts.general(PHP); // same account codes, other business
 
         assertThatThrownBy(() -> sale(NOV_3, "500").post(otherBooks))
                 .isInstanceOf(IllegalArgumentException.class)

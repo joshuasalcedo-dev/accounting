@@ -1,0 +1,42 @@
+Code,Name,Account type,Detail type
+10100,Cash on hand,Cash and cash equivalents,Cash on hand
+10200,Bank account,Cash and cash equivalents,Cash and cash equivalents
+10300,Savings account,Cash and cash equivalents,Savings
+10400,E-wallet,Cash and cash equivalents,E-wallet
+11000,Owed to me,Accounts receivable (A/R),Accounts receivable (A/R)
+15200,Vehicles,Fixed assets,Vehicles
+18000,Investments,Non-current assets,Investments
+18100,Crypto,Non-current assets,Digital assets
+20000,Bills to pay,Accounts payable (A/P),Accounts payable (A/P)
+21000,Credit card,Credit card,Credit card
+22600,Personal loans,Current liabilities,Loan payable
+25000,Mortgage and long-term loans,Non-current liabilities,Long-term debt
+30000,Net worth,Owner's equity,Owner's equity
+30200,Opening balances,Owner's equity,Opening balance equity
+30300,Accumulated savings,Owner's equity,Retained earnings
+40000,Salary and wages,Income,Salary and wages
+40100,Side business income,Income,Service/Fee income
+60000,Housing and rent,Expenses,Rent or lease of buildings
+60100,Utilities,Expenses,Utilities
+60200,Phone and internet,Expenses,Telephone and internet
+60300,Groceries,Expenses,Groceries
+60400,Dining out,Expenses,Dining out
+60500,Transportation,Expenses,Auto
+60600,Healthcare,Expenses,Healthcare
+60700,Insurance,Expenses,Insurance
+60800,Education,Expenses,Training and education
+60900,Personal care,Expenses,Personal care
+61000,Clothing,Expenses,Clothing
+61100,Household,Expenses,Household
+61200,Entertainment,Expenses,Entertainment
+61300,Subscriptions,Expenses,Dues and subscriptions
+61400,Gifts and donations,Expenses,Charitable contributions
+61500,Travel,Expenses,Travel
+61600,Taxes,Expenses,Taxes paid
+61700,Bank charges,Expenses,Bank charges
+61800,Interest paid,Expenses,Interest paid
+80000,Interest income,Other income,Interest earned
+80100,Dividend income,Other income,Dividend income
+80200,Other income,Other income,Other miscellaneous income
+90100,Foreign exchange gain or loss,Other expense,Exchange gain or loss
+90300,Reconciliation discrepancies,Other expense,Reconciliation discrepancies

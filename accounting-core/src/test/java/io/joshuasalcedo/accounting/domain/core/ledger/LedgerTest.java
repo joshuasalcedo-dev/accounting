@@ -1,7 +1,7 @@
 package io.joshuasalcedo.accounting.domain.core.ledger;
 
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
-import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.TestCharts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.TransactionId;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
@@ -43,7 +43,7 @@ class LedgerTest {
     private static final String RENT = "60800";
     private static final String DEPRECIATION = "90000";
 
-    private final ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
+    private final ChartOfAccounts chart = TestCharts.general(PHP);
     private final TransactionId sale = TransactionId.newId();
     private final List<JournalEntry> entries = new ArrayList<>();
     private Ledger ledger;

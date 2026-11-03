@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.joshuasalcedo</groupId>
+        <artifactId>accounting</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <!--
+        Tests the library the way an application uses it: as a separate Java module that can only
+        reach what accounting-core exports. Holds the storage tests, the simulation and the
+        benchmark, and the database drivers they need. Nothing here ships.
+
+        mvn test                                          storage tests on H2 (fast)
+        mvn test -pl accounting-test -am -Dgroups=simulation -DexcludedGroups=
+                                                          the simulation and benchmark
+            -Dsimulation.transactions=1000000             how many bank transactions (default 20000)
+            -Dsimulation.heap=8g                          memory for the test JVM (default 4g)
+            -Dsimulation.db=postgres                      run on PostgreSQL instead of H2 in memory
+            -Dsimulation.url=jdbc:postgresql://localhost:5432/accounting_simulation
+            -Dsimulation.username=dev -Dsimulation.password=...
+    -->
+    <artifactId>accounting-test</artifactId>
+
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <maven.install.skip>true</maven.install.skip>
+        <!-- heap for the test JVM; raise it for big simulations: -Dsimulation.heap=8g -->
+        <simulation.heap>4g</simulation.heap>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.joshuasalcedo</groupId>
+            <artifactId>accounting-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Xmx${simulation.heap}</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

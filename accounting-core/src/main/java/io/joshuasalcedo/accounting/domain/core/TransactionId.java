@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core;
 
+import io.joshuasalcedo.accounting.domain.DomainIds;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -9,6 +10,6 @@ public record TransactionId(UUID value) {
     }
 
     public static TransactionId newId() {
-        return new TransactionId(UUID.randomUUID());
+        return new TransactionId(DomainIds.next());
     }
 }

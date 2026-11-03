@@ -1,0 +1,10 @@
+Code,Name,Account type,Detail type
+10500,Tax set-aside savings,Cash and cash equivalents,Savings
+12600,Funds held by platforms,Current assets,Funds held by platforms
+12700,Unbilled work,Current assets,Unbilled revenue
+22700,Client retainers,Current liabilities,Customer deposits
+40300,Platform income,Income,Platform and marketplace sales
+50100,Platform fees,Cost of Sales,Platform and marketplace fees - COS
+61600,AI tools and API usage,Expenses,AI tools and API usage
+61700,Co-working and virtual office,Expenses,Co-working and virtual office
+61800,Training and education,Expenses,Training and education

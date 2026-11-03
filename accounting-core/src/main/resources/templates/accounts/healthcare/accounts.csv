@@ -1,0 +1,7 @@
+Code,Name,Account type,Detail type
+11100,Insurance claims receivable,Accounts receivable (A/R),Accounts receivable (A/R)
+15300,Medical equipment,Fixed assets,Machinery and equipment
+40300,Patient service revenue,Income,Service/Fee income
+40400,Insurance and HMO reimbursements,Income,Service/Fee income
+50100,Medical supplies,Cost of Sales,Supplies and materials - COS
+50200,Doctors' professional fees,Cost of Sales,Contractor costs - COS

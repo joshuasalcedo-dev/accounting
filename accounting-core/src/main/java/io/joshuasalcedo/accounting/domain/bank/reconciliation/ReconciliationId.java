@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank.reconciliation;
 
+import io.joshuasalcedo.accounting.domain.DomainIds;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -11,6 +12,6 @@ public record ReconciliationId(UUID value) {
     }
 
     public static ReconciliationId newId() {
-        return new ReconciliationId(UUID.randomUUID());
+        return new ReconciliationId(DomainIds.next());
     }
 }

@@ -1,0 +1,8 @@
+Code,Name,Account type,Detail type
+12600,Raw materials,Current assets,Inventory
+12700,Work in progress,Current assets,Inventory
+12800,Finished goods,Current assets,Inventory
+15300,Buildings,Fixed assets,Buildings
+50100,Direct labour,Cost of Sales,Cost of labour - COS
+50200,Materials used,Cost of Sales,Supplies and materials - COS
+50300,Freight in,Cost of Sales,Freight and delivery - COS
