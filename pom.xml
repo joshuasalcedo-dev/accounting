@@ -21,6 +21,7 @@
 
     <modules>
         <module>accounting-core</module>
+        <module>accounting-persistence</module>
     </modules>
 
     <properties>

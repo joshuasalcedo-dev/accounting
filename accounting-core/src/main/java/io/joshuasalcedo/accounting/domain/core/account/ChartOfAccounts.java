@@ -1,10 +1,10 @@
 package io.joshuasalcedo.accounting.domain.core.account;
 
+import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.core.money.Currency;
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 import io.joshuasalcedo.accounting.domain.Aggregate;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -57,7 +57,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
             throw new IllegalArgumentException("Cannot enable " + currency);
         }
         if (currencies.add(currency)) {
-            recordEvent(new ChartOfAccountsEvent.CurrencyEnabled(id(), currency, Instant.now()));
+            recordEvent(new ChartOfAccountsEvent.CurrencyEnabled(id(), currency, DomainClock.now()));
         }
     }
 
@@ -76,7 +76,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
             throw new IllegalStateException("Currency " + currency.code() + " is still used by an account");
         }
         currencies.remove(currency);
-        recordEvent(new ChartOfAccountsEvent.CurrencyDisabled(id(), currency, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.CurrencyDisabled(id(), currency, DomainClock.now()));
     }
 
     // ---- closed periods
@@ -93,7 +93,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
                     + "; use reopenBooks to move the date back");
         }
         closedThrough = date;
-        recordEvent(new ChartOfAccountsEvent.BooksClosed(id(), date, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.BooksClosed(id(), date, DomainClock.now()));
     }
 
     /**
@@ -112,7 +112,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
                     + ", not to " + closedThrough);
         }
         this.closedThrough = closedThrough;
-        recordEvent(new ChartOfAccountsEvent.BooksReopened(id(), closedThrough, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.BooksReopened(id(), closedThrough, DomainClock.now()));
     }
 
     /** Whether {@code date} falls in a closed period. */
@@ -143,6 +143,10 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
     public void addUnder(AccountId parentId, Account child) {
         Objects.requireNonNull(child, "child");
         Account parent = require(parentId);
+        if (!parent.isActive() && child.isActive()) {
+            throw new IllegalStateException("Account " + parentId + " is inactive; reactivate it before adding "
+                    + "an active account under it");
+        }
         if (parent.type() != child.type()) {
             throw new IllegalArgumentException("Account " + child.id() + " is " + child.type().displayName()
                     + " but its parent " + parentId + " is " + parent.type().displayName());
@@ -165,7 +169,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
         accounts.put(account.id(), account);
         recordEvent(new ChartOfAccountsEvent.AccountAdded(id(), account.id(), account.category(),
                 account.name(), account.currency(), account.parentId().orElse(null),
-                Instant.now()));
+                DomainClock.now()));
     }
 
     /**
@@ -184,7 +188,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
             throw new IllegalStateException("Account " + accountId + " cannot be deleted");
         }
         accounts.remove(accountId);
-        recordEvent(new ChartOfAccountsEvent.AccountRemoved(id(), accountId, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.AccountRemoved(id(), accountId, DomainClock.now()));
     }
 
     /** Renames an account. Does nothing if the name is unchanged. */
@@ -192,7 +196,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
         Account account = require(accountId);
         if (account.name().equals(newName)) return;
         accounts.put(accountId, account.renamed(newName));
-        recordEvent(new ChartOfAccountsEvent.AccountRenamed(id(), accountId, account.name(), newName, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.AccountRenamed(id(), accountId, account.name(), newName, DomainClock.now()));
     }
 
     /**
@@ -207,15 +211,23 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
             throw new IllegalStateException("Account " + accountId + " still has active child accounts");
         }
         accounts.put(accountId, account.deactivated());
-        recordEvent(new ChartOfAccountsEvent.AccountDeactivated(id(), accountId, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.AccountDeactivated(id(), accountId, DomainClock.now()));
     }
 
-    /** Allows postings to an account again. Does nothing if it is already active. */
+    /**
+     * Allows postings to an account again. Does nothing if it is already active.
+     *
+     * @throws IllegalStateException if its parent is inactive; reactivate the parent first
+     */
     public void reactivate(AccountId accountId) {
         Account account = require(accountId);
         if (account.isActive()) return;
+        account.parentId().map(this::require).filter(parent -> !parent.isActive()).ifPresent(parent -> {
+            throw new IllegalStateException("Account " + accountId + " is under " + parent.id()
+                    + ", which is inactive; reactivate the parent first");
+        });
         accounts.put(accountId, account.reactivated());
-        recordEvent(new ChartOfAccountsEvent.AccountReactivated(id(), accountId, Instant.now()));
+        recordEvent(new ChartOfAccountsEvent.AccountReactivated(id(), accountId, DomainClock.now()));
     }
 
     private Account require(AccountId accountId) {
@@ -289,9 +301,10 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
      *
      * @param currencies    the enabled currencies, including the base currency
      * @param closedThrough null while every period is open
+     * @param version       the stored version; see {@link #version()}
      */
     public record Snapshot(ChartOfAccountsId id, FiatCurrency baseCurrency, Set<Currency> currencies,
-                           List<Account> accounts, LocalDate closedThrough) {
+                           List<Account> accounts, LocalDate closedThrough, long version) {
         public Snapshot {
             currencies = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(currencies));
             accounts = List.copyOf(accounts);
@@ -299,7 +312,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id(), baseCurrency, currencies, accounts(), closedThrough);
+        return new Snapshot(id(), baseCurrency, currencies, accounts(), closedThrough, version());
     }
 
     /**
@@ -314,6 +327,7 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
         ChartOfAccounts chart = new ChartOfAccounts(s.id(), s.baseCurrency());
         chart.currencies.addAll(s.currencies());
         chart.closedThrough = s.closedThrough();
+        chart.restoreVersion(s.version());
         for (Account account : s.accounts()) {
             if (!chart.currencies.contains(account.currency())) {
                 throw new IllegalArgumentException("Stored account " + account.id() + " is in "
@@ -345,6 +359,10 @@ public final class ChartOfAccounts extends Aggregate<ChartOfAccountsId, ChartOfA
             if (parent.type() != current.type() || !parent.currency().equals(current.currency())) {
                 throw new IllegalArgumentException("Stored account " + current.id()
                         + " does not have the same type and currency as its parent " + parentId);
+            }
+            if (current.isActive() && !parent.isActive()) {
+                throw new IllegalArgumentException("Stored account " + current.id()
+                        + " is active under inactive parent " + parentId);
             }
             current = parent;
         }

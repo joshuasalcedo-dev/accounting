@@ -1,10 +1,6 @@
-package io.joshuasalcedo.accounting.application;
+package io.joshuasalcedo.accounting.domain.core.account;
 
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
-import io.joshuasalcedo.accounting.domain.core.account.Account;
-import io.joshuasalcedo.accounting.domain.core.account.AccountId;
-import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
-import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 
 import java.util.List;
 import java.util.Objects;

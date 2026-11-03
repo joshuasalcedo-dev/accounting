@@ -1,7 +1,7 @@
 package io.joshuasalcedo.accounting.domain.core.ledger;
 
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
-import io.joshuasalcedo.accounting.application.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.TransactionId;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
@@ -96,7 +96,7 @@ class LedgerTest {
 
     @Test
     void findsPostingsByReferenceId() {
-        JournalEntry invoice = JournalEntry.create(JAN_31, "Invoice to client", PHP)
+        JournalEntry invoice = JournalEntry.create(chart, JAN_31, "Invoice to client")
                 .withReference("INV-0001")
                 .debit(account(RECEIVABLE), new BigDecimal("7000"))
                 .credit(account(SALES), new BigDecimal("7000"));
@@ -167,29 +167,29 @@ class LedgerTest {
 
     @Test
     void refusesDraftsAndAccountsOutsideTheChart() {
-        JournalEntry draft = JournalEntry.create(JAN_31, "Not posted", PHP)
+        JournalEntry draft = JournalEntry.create(chart, JAN_31, "Not posted")
                 .debit(account(BANK), BigDecimal.ONE).credit(account(SALES), BigDecimal.ONE);
         assertThatThrownBy(() -> new Ledger(chart, List.of(draft)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not posted");
 
         Account outsider = Account.create(new AccountId("10999"), DetailType.CashAndCashEquivalents.SAVINGS, PHP);
-        JournalEntry stray = JournalEntry.create(JAN_31, "Unknown account", PHP)
-                .debit(outsider, BigDecimal.ONE).credit(account(SALES), BigDecimal.ONE);
         ChartOfAccounts otherBooks = ChartOfAccounts.create(PHP);
         otherBooks.add(outsider);
         otherBooks.add(account(SALES));
+        JournalEntry stray = JournalEntry.create(otherBooks, JAN_31, "Another business's sale")
+                .debit(outsider, BigDecimal.ONE).credit(account(SALES), BigDecimal.ONE);
         stray.post(otherBooks);
         assertThatThrownBy(() -> new Ledger(chart, List.of(stray)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not in the chart");
+                .hasMessageContaining("another set of books");
     }
 
     private void post(LocalDate date, String description, TransactionId transaction,
                       String debit, String credit, String amount) {
         JournalEntry entry = transaction == null
-                ? JournalEntry.create(date, description, PHP)
-                : JournalEntry.create(date, description, PHP, transaction);
+                ? JournalEntry.create(chart, date, description)
+                : JournalEntry.create(chart, date, description, transaction);
         entry.debit(account(debit), new BigDecimal(amount)).credit(account(credit), new BigDecimal(amount)).post(chart);
         entries.add(entry);
     }

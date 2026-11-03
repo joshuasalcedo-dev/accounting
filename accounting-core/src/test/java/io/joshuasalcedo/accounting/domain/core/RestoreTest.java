@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core;
 
-import io.joshuasalcedo.accounting.application.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountDetails;
@@ -60,11 +60,11 @@ class RestoreTest {
                 AccountDetails.of(DetailType.CashAndCashEquivalents.SAVINGS), "BDO", PHP, true, BANK);
 
         assertThatThrownBy(() -> ChartOfAccounts.restore(new ChartOfAccounts.Snapshot(
-                chart.id(), PHP, chart.currencies(), List.of(usdOrphan), null)))
+                chart.id(), PHP, chart.currencies(), List.of(usdOrphan), null, 0)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not enabled");
         assertThatThrownBy(() -> ChartOfAccounts.restore(new ChartOfAccounts.Snapshot(
-                chart.id(), PHP, chart.currencies(), List.of(missingParent), null)))
+                chart.id(), PHP, chart.currencies(), List.of(missingParent), null, 0)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not in the chart");
     }
@@ -77,13 +77,13 @@ class RestoreTest {
         Account usd = chart.find(new AccountId("10300")).orElseThrow();
         Account equity = chart.find(new AccountId("30000")).orElseThrow();
 
-        JournalEntry draft = JournalEntry.create(DAY, "Draft", PHP).debit(equity, BigDecimal.ONE);
-        JournalEntry posted = JournalEntry.create(DAY, "Deposit", PHP, TransactionId.newId())
+        JournalEntry draft = JournalEntry.create(chart, DAY, "Draft").debit(equity, BigDecimal.ONE);
+        JournalEntry posted = JournalEntry.create(chart, DAY, "Deposit", TransactionId.newId())
                 .withReference("DEP-1")
                 .debit(usd, new BigDecimal("100"), ExchangeRate.of(USD, PHP, "56", DAY))
                 .credit(equity, new BigDecimal("5600"));
         posted.post(chart);
-        JournalEntry voided = JournalEntry.create(DAY, "Mistake", PHP)
+        JournalEntry voided = JournalEntry.create(chart, DAY, "Mistake")
                 .debit(usd, new BigDecimal("1"), ExchangeRate.of(USD, PHP, "56", DAY))
                 .credit(equity, new BigDecimal("56"));
         voided.post(chart);
@@ -103,7 +103,7 @@ class RestoreTest {
     @Test
     void aStoredEntryThatDoesNotBalanceIsRefused() {
         ChartOfAccounts chart = DefaultChartOfAccounts.create(PHP);
-        JournalEntry entry = JournalEntry.create(DAY, "Sale", PHP)
+        JournalEntry entry = JournalEntry.create(chart, DAY, "Sale")
                 .debit(chart.find(new AccountId("10100")).orElseThrow(), BigDecimal.TEN)
                 .credit(chart.find(new AccountId("40000")).orElseThrow(), BigDecimal.TEN);
         entry.post(chart);
@@ -111,8 +111,8 @@ class RestoreTest {
         List<JournalLine> tampered = new ArrayList<>(s.lines());
         tampered.set(1, JournalLine.credit(new AccountId("40000"), BigDecimal.ONE));
 
-        assertThatThrownBy(() -> JournalEntry.restore(new JournalEntry.Snapshot(s.id(), s.date(), s.description(),
-                s.currency(), s.transactionId(), s.referenceId(), tampered, s.status(), s.reversalOf(), s.reversedBy())))
+        assertThatThrownBy(() -> JournalEntry.restore(new JournalEntry.Snapshot(s.id(), s.chartId(), s.date(), s.description(),
+                s.currency(), s.transactionId(), s.referenceId(), tampered, s.status(), s.reversalOf(), s.reversedBy(), s.version())))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("does not balance");
     }

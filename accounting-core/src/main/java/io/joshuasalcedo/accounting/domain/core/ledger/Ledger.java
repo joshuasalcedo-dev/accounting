@@ -31,7 +31,7 @@ import java.util.function.Predicate;
  * standard reports built from them.
  *
  * <p>It keeps no data of its own. Build one from a chart and its posted journal entries (from
- * {@code JournalEntryRepository.findPosted}); the journal stays the only record.
+ * the application's {@code JournalEntryRepository.findPosted}); the journal stays the only record.
  *
  * <p>Balances are on each account's normal side: positive means the account holds what it
  * normally holds. They are in the chart's base currency; {@link #foreignBalance} gives a
@@ -43,15 +43,25 @@ public final class Ledger {
     private final List<LedgerPosting> postings;
 
     /**
-     * @throws IllegalArgumentException if an entry is not posted, is in another base currency, or
-     *                                  a line is on an account not in {@code chart}
+     * @throws IllegalArgumentException if an entry is given twice, is not posted, belongs to another chart, is in
+     *                                  another base currency, or a line is on an account not in
+     *                                  {@code chart}
      */
     public Ledger(ChartOfAccounts chart, Collection<JournalEntry> postedEntries) {
         this.chart = Objects.requireNonNull(chart, "chart");
         List<LedgerPosting> all = new ArrayList<>();
+        java.util.Set<JournalEntry> seen = new java.util.HashSet<>();
         for (JournalEntry entry : Objects.requireNonNull(postedEntries, "postedEntries")) {
+            if (!seen.add(entry)) {
+                throw new IllegalArgumentException("Journal entry " + entry.id().value()
+                        + " was given twice; it would be counted twice");
+            }
             if (!entry.affectsLedger()) {
                 throw new IllegalArgumentException("Journal entry " + entry.id().value() + " is not posted");
+            }
+            if (!entry.chartId().equals(chart.id())) {
+                throw new IllegalArgumentException("Journal entry " + entry.id().value()
+                        + " belongs to another set of books (chart " + entry.chartId().value() + ")");
             }
             if (!entry.currency().equals(chart.baseCurrency())) {
                 throw new IllegalArgumentException("Journal entry " + entry.id().value() + " is in "
@@ -90,6 +100,14 @@ public final class Ledger {
     /** Every posting from entries with this reference id, across all accounts. */
     public List<LedgerPosting> postings(String referenceId) {
         return filter(p -> referenceId.equals(p.referenceId()));
+    }
+
+    /**
+     * Whether anything was ever posted to the account. Use it to decide whether an account may be
+     * removed, e.g. {@code chart.remove(id, (chartId, accountId) -> !ledger.hasPostings(accountId))}.
+     */
+    public boolean hasPostings(AccountId accountId) {
+        return postings.stream().anyMatch(p -> p.accountId().equals(accountId));
     }
 
     /** Every posting made by one transaction, across all accounts. */
@@ -200,7 +218,7 @@ public final class Ledger {
     public GeneralLedger generalLedger(LocalDate from, LocalDate to) {
         List<GeneralLedger.AccountActivity> activity = new ArrayList<>();
         for (Account account : chart.accounts()) {
-            BigDecimal opening = balance(account.id(), from.minusDays(1));
+            BigDecimal opening = from.equals(LocalDate.MIN) ? BigDecimal.ZERO : balance(account.id(), from.minusDays(1));
             List<GeneralLedger.Posting> inPeriod = postings(account.id(), from, to).stream()
                     .map(p -> new GeneralLedger.Posting(p.date(), p.entryId(), p.description(), p.side(), p.amount()))
                     .toList();

@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.ledger;
 
-import io.joshuasalcedo.accounting.application.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
@@ -88,7 +88,7 @@ class MultiCurrencyTest {
 
     @Test
     void foreignAccountsNeedTheForeignAmountAndARate() {
-        JournalEntry entry = JournalEntry.create(NOV_1, "Test", PHP);
+        JournalEntry entry = JournalEntry.create(chart, NOV_1, "Test");
 
         assertThatThrownBy(() -> entry.debit(account(USD_BANK), new BigDecimal("100")))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -105,7 +105,7 @@ class MultiCurrencyTest {
 
     @Test
     void aForeignLineStoresTheRateAndTheBaseAmount() {
-        JournalEntry entry = JournalEntry.create(NOV_1, "Deposit", PHP)
+        JournalEntry entry = JournalEntry.create(chart, NOV_1, "Deposit")
                 .debit(account(USD_BANK), new BigDecimal("100.00"), usd("56.2035", NOV_1))
                 .credit(account(OWNERS_EQUITY), new BigDecimal("5620.35"));
         entry.post(chart);
@@ -124,7 +124,7 @@ class MultiCurrencyTest {
     @Test
     void chargeInDollarsGetPaidInDollarsThenConvertToPesos() {
         // Nov 1: invoice a client $1,000 at 56.00 -> 56,000 PHP of sales
-        post(JournalEntry.create(NOV_1, "Invoice INV-0001", PHP)
+        post(JournalEntry.create(chart, NOV_1, "Invoice INV-0001")
                 .debit(account(USD_RECEIVABLE), new BigDecimal("1000"), usd("56.00", NOV_1))
                 .credit(account(SALES), new BigDecimal("56000")));
 
@@ -132,7 +132,7 @@ class MultiCurrencyTest {
         // was booked at (56.00); the extra 1,000 PHP is a realised exchange gain.
         ExchangeRate receivableRate = ledger().carryingRate(USD_RECEIVABLE, NOV_15).orElseThrow();
         assertThat(receivableRate.rate()).isEqualByComparingTo("56");
-        post(JournalEntry.create(NOV_15, "Payment for INV-0001", PHP)
+        post(JournalEntry.create(chart, NOV_15, "Payment for INV-0001")
                 .debit(account(USD_BANK), new BigDecimal("1000"), usd("57.00", NOV_15))
                 .credit(account(USD_RECEIVABLE), new BigDecimal("1000"), receivableRate)
                 .credit(account(EXCHANGE_GAIN_OR_LOSS), new BigDecimal("1000")));
@@ -141,7 +141,7 @@ class MultiCurrencyTest {
         // dollars come off at what they were booked at (57.00); the 500 PHP shortfall is a loss.
         ExchangeRate bankRate = ledger().carryingRate(USD_BANK, NOV_20).orElseThrow();
         assertThat(bankRate.rate()).isEqualByComparingTo("57");
-        post(JournalEntry.create(NOV_20, "Convert USD to PHP", PHP)
+        post(JournalEntry.create(chart, NOV_20, "Convert USD to PHP")
                 .debit(account(PHP_BANK), new BigDecimal("56500"))
                 .debit(account(EXCHANGE_GAIN_OR_LOSS), new BigDecimal("500"))
                 .credit(account(USD_BANK), new BigDecimal("1000"), bankRate));
@@ -164,10 +164,10 @@ class MultiCurrencyTest {
 
     @Test
     void revaluesForeignBalancesAtTheClosingRate() {
-        post(JournalEntry.create(NOV_1, "Owner deposits dollars", PHP)
+        post(JournalEntry.create(chart, NOV_1, "Owner deposits dollars")
                 .debit(account(USD_BANK), new BigDecimal("1000"), usd("56", NOV_1))
                 .credit(account(OWNERS_EQUITY), new BigDecimal("56000")));
-        post(JournalEntry.create(NOV_1, "Bill from a US supplier", PHP)
+        post(JournalEntry.create(chart, NOV_1, "Bill from a US supplier")
                 .debit(account(ADVERTISING), new BigDecimal("28000"))
                 .credit(account(USD_PAYABLE), new BigDecimal("500"), usd("56", NOV_1)));
         ExchangeRates closing = (from, to, date) -> Optional.of(ExchangeRate.of(from, to, "58", date));
@@ -191,7 +191,7 @@ class MultiCurrencyTest {
 
     @Test
     void revaluationNeedsARateForEveryForeignCurrency() {
-        post(JournalEntry.create(NOV_1, "Owner deposits dollars", PHP)
+        post(JournalEntry.create(chart, NOV_1, "Owner deposits dollars")
                 .debit(account(USD_BANK), new BigDecimal("1000"), usd("56", NOV_1))
                 .credit(account(OWNERS_EQUITY), new BigDecimal("56000")));
 
@@ -205,16 +205,16 @@ class MultiCurrencyTest {
     void theLedgerRefusesEntriesInAnotherBaseCurrency() {
         Account usdOnlyCash = Account.create(new AccountId("10100"), DetailType.CashAndCashEquivalents.CASH_ON_HAND, USD);
         Account usdOnlySales = Account.create(new AccountId("40000"), DetailType.Income.SALES_RETAIL, USD);
-        JournalEntry usdBooks = JournalEntry.create(NOV_1, "Wrong books", USD)
-                .debit(usdOnlyCash, BigDecimal.TEN).credit(usdOnlySales, BigDecimal.TEN);
         ChartOfAccounts usdChart = ChartOfAccounts.create(USD);
         usdChart.add(usdOnlyCash);
         usdChart.add(usdOnlySales);
+        JournalEntry usdBooks = JournalEntry.create(usdChart, NOV_1, "Wrong books")
+                .debit(usdOnlyCash, BigDecimal.TEN).credit(usdOnlySales, BigDecimal.TEN);
         usdBooks.post(usdChart);
 
         assertThatThrownBy(() -> new Ledger(chart, List.of(usdBooks)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("books are in PHP");
+                .hasMessageContaining("another set of books");
     }
 
     // ---- crypto accounts
@@ -225,7 +225,7 @@ class MultiCurrencyTest {
         chart.enableCurrency(CryptoCoin.BTC);
         chart.add(Account.create(btcWallet, DetailType.NonCurrentAssets.DIGITAL_ASSETS, "BTC Wallet", CryptoCoin.BTC));
 
-        post(JournalEntry.create(NOV_1, "Buy 0.25 BTC", PHP)
+        post(JournalEntry.create(chart, NOV_1, "Buy 0.25 BTC")
                 .debit(account(btcWallet), new BigDecimal("0.25"), ExchangeRate.of(CryptoCoin.BTC, PHP, "5800000", NOV_1))
                 .credit(account(PHP_BANK), new BigDecimal("1450000")));
 
@@ -245,7 +245,7 @@ class MultiCurrencyTest {
         chart.enableCurrency(CryptoCoin.ETH);
         chart.add(Account.create(ethWallet, DetailType.NonCurrentAssets.DIGITAL_ASSETS, "ETH Wallet", CryptoCoin.ETH));
 
-        JournalEntry entry = JournalEntry.create(NOV_1, "Buy ETH", PHP)
+        JournalEntry entry = JournalEntry.create(chart, NOV_1, "Buy ETH")
                 .debit(account(ethWallet), new BigDecimal("0.123456789012345678"), ExchangeRate.of(CryptoCoin.ETH, PHP, "200000", NOV_1));
 
         assertThat(entry.lines().getFirst().amount()).isEqualByComparingTo("24691.36");

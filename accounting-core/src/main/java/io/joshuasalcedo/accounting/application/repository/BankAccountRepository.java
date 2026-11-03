@@ -1,6 +1,5 @@
-package io.joshuasalcedo.accounting.domain.bank;
+package io.joshuasalcedo.accounting.application.repository;
 
-import io.joshuasalcedo.accounting.domain.Repository;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccount;
 import io.joshuasalcedo.accounting.domain.bank.entity.BankAccountId;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;

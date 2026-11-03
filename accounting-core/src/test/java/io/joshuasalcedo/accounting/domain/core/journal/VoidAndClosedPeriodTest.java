@@ -1,6 +1,6 @@
 package io.joshuasalcedo.accounting.domain.core.journal;
 
-import io.joshuasalcedo.accounting.application.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
@@ -101,12 +101,12 @@ class VoidAndClosedPeriodTest {
     }
 
     @Test
-    void postingRejectsAnotherChartsAccountsAndCurrency() {
-        ChartOfAccounts otherBooks = ChartOfAccounts.create(PHP);
+    void anEntryCanOnlyBePostedToItsOwnBooks() {
+        ChartOfAccounts otherBooks = DefaultChartOfAccounts.create(PHP); // same account codes, other business
 
         assertThatThrownBy(() -> sale(NOV_3, "500").post(otherBooks))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not in the chart");
+                .hasMessageContaining("another set of books");
     }
 
     // ---- closed periods
@@ -153,7 +153,7 @@ class VoidAndClosedPeriodTest {
     }
 
     private JournalEntry sale(LocalDate date, String amount) {
-        return JournalEntry.create(date, "Cash sale", PHP)
+        return JournalEntry.create(chart, date, "Cash sale")
                 .debit(account(CASH), new BigDecimal(amount))
                 .credit(account(SALES), new BigDecimal(amount));
     }

@@ -1,5 +1,6 @@
 package io.joshuasalcedo.accounting.domain.bank;
 
+import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.CreatedEvent;
 import io.joshuasalcedo.accounting.domain.DomainEvent;
 import io.joshuasalcedo.accounting.domain.UpdatedEvent;
@@ -25,7 +26,7 @@ public sealed interface BankAccountEvent extends DomainEvent {
         }
 
         public static BankAccountCreated of(BankAccount bankAccount) {
-            return new BankAccountCreated(bankAccount.id(), bankAccount.snapshot(), Instant.now());
+            return new BankAccountCreated(bankAccount.id(), bankAccount.snapshot(), DomainClock.now());
         }
     }
 
@@ -40,7 +41,7 @@ public sealed interface BankAccountEvent extends DomainEvent {
         }
 
         public static BankAccountUpdated of(BankAccount bankAccount) {
-            return new BankAccountUpdated(bankAccount.id(), bankAccount.snapshot(), Instant.now());
+            return new BankAccountUpdated(bankAccount.id(), bankAccount.snapshot(), DomainClock.now());
         }
     }
 }

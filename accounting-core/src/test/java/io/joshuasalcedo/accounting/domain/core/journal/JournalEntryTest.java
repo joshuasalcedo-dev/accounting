@@ -31,7 +31,7 @@ class JournalEntryTest {
     @Test
     void postsABalancedEntryAndRecordsAnEvent() {
         TransactionId transaction = TransactionId.newId();
-        JournalEntry entry = JournalEntry.create(DATE, "Cash sale", PHP, transaction)
+        JournalEntry entry = JournalEntry.create(chart, DATE, "Cash sale", transaction)
                 .debit(cash, new BigDecimal("1000.00"))
                 .credit(sales, new BigDecimal("1000"));
 
@@ -46,7 +46,7 @@ class JournalEntryTest {
 
     @Test
     void refusesToPostAnUnbalancedEntry() {
-        JournalEntry entry = JournalEntry.create(DATE, "Wrong", PHP)
+        JournalEntry entry = JournalEntry.create(chart, DATE, "Wrong")
                 .debit(cash, new BigDecimal("1000"))
                 .credit(sales, new BigDecimal("999"));
 
@@ -56,14 +56,14 @@ class JournalEntryTest {
 
     @Test
     void refusesToPostASingleLine() {
-        JournalEntry entry = JournalEntry.create(DATE, "One line", PHP).debit(cash, BigDecimal.ONE);
+        JournalEntry entry = JournalEntry.create(chart, DATE, "One line").debit(cash, BigDecimal.ONE);
 
         assertThatThrownBy(() -> entry.post(chart)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void cannotChangeAPostedEntry() {
-        JournalEntry entry = JournalEntry.create(DATE, "Sale", PHP).debit(cash, BigDecimal.TEN).credit(sales, BigDecimal.TEN);
+        JournalEntry entry = JournalEntry.create(chart, DATE, "Sale").debit(cash, BigDecimal.TEN).credit(sales, BigDecimal.TEN);
         entry.post(chart);
 
         assertThatThrownBy(() -> entry.debit(cash, BigDecimal.ONE)).isInstanceOf(IllegalStateException.class);
@@ -72,7 +72,7 @@ class JournalEntryTest {
 
     @Test
     void rejectsBadLines() {
-        JournalEntry entry = JournalEntry.create(DATE, "x", PHP);
+        JournalEntry entry = JournalEntry.create(chart, DATE, "x");
         Account usdBank = Account.create(new AccountId("10220"), DetailType.CashAndCashEquivalents.SAVINGS, FiatCurrency.USD);
         entry.debit(cash, BigDecimal.ONE);
 
@@ -88,7 +88,7 @@ class JournalEntryTest {
 
     @Test
     void carriesAnOptionalReferenceIdIntoThePostedEvent() {
-        JournalEntry entry = JournalEntry.create(DATE, "Invoice sale", PHP)
+        JournalEntry entry = JournalEntry.create(chart, DATE, "Invoice sale")
                 .withReference("  INV-0001 ")
                 .debit(cash, BigDecimal.TEN)
                 .credit(sales, BigDecimal.TEN);
@@ -98,24 +98,24 @@ class JournalEntryTest {
         assertThat(entry.pullEvents()).singleElement()
                 .isInstanceOfSatisfying(JournalEvent.EntryPosted.class,
                         e -> assertThat(e.referenceId()).isEqualTo("INV-0001"));
-        assertThat(JournalEntry.create(DATE, "No reference", PHP).referenceId()).isEmpty();
+        assertThat(JournalEntry.create(chart, DATE, "No reference").referenceId()).isEmpty();
     }
 
     @Test
     void rejectsABadReferenceIdOrALateOne() {
-        assertThatThrownBy(() -> JournalEntry.create(DATE, "x", PHP).withReference("  "))
+        assertThatThrownBy(() -> JournalEntry.create(chart, DATE, "x").withReference("  "))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> JournalEntry.create(DATE, "x", PHP).withReference("R".repeat(101)))
+        assertThatThrownBy(() -> JournalEntry.create(chart, DATE, "x").withReference("R".repeat(101)))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        JournalEntry posted = JournalEntry.create(DATE, "Sale", PHP).debit(cash, BigDecimal.TEN).credit(sales, BigDecimal.TEN);
+        JournalEntry posted = JournalEntry.create(chart, DATE, "Sale").debit(cash, BigDecimal.TEN).credit(sales, BigDecimal.TEN);
         posted.post(chart);
         assertThatThrownBy(() -> posted.withReference("INV-0002")).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void entriesWithoutATransactionAreAllowed() {
-        JournalEntry adjustment = JournalEntry.create(DATE, "Depreciation adjustment", PHP);
+        JournalEntry adjustment = JournalEntry.create(chart, DATE, "Depreciation adjustment");
 
         assertThat(adjustment.transactionId()).isEmpty();
     }

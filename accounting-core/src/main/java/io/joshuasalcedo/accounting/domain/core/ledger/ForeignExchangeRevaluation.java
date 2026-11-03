@@ -48,8 +48,7 @@ public final class ForeignExchangeRevaluation {
         Objects.requireNonNull(rates, "rates");
         Objects.requireNonNull(gainOrLoss, "gainOrLoss");
         ChartOfAccounts chart = ledger.chart();
-        JournalEntry entry = JournalEntry.create(asOf, "Foreign exchange revaluation as of " + asOf,
-                chart.baseCurrency());
+        JournalEntry entry = JournalEntry.create(chart, asOf, "Foreign exchange revaluation as of " + asOf);
 
         boolean moved = false;
         for (Account account : chart.accounts()) {

@@ -1,5 +1,7 @@
 package io.joshuasalcedo.accounting.domain.bank.entity;
 
+import io.joshuasalcedo.accounting.domain.Aggregate;
+import io.joshuasalcedo.accounting.domain.bank.BankAccountEvent;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccountsId;
 
@@ -7,17 +9,19 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The real-world bank or card account behind a ledger account: which bank, branch and holder,
- * and the last four digits of the number. The full account number is never kept.
+ * The real-world bank, e-wallet or card account behind a ledger account: which institution,
+ * branch and holder, and the last four digits of the number. The full account number is never
+ * kept.
  *
  * <p>It points at its ledger account by id ({@link #chartId} + {@link #accountId}) and never
  * holds the ledger account itself; look it up when needed, e.g. with
- * {@code BankAccountService.ledgerAccount}. Currency and the kind of account (savings, checking)
- * come from the ledger account, so they are not repeated here.
+ * {@code BankAccountService.ledgerAccount}. Currency and the kind of account (savings, checking,
+ * e-wallet) come from the ledger account, so they are not repeated here.
+ *
+ * <p>It records {@link BankAccountEvent}s; the application saves it, then publishes them.
  */
-public final class BankAccount {
+public final class BankAccount extends Aggregate<BankAccountId, BankAccountEvent> {
 
-    private final BankAccountId id;
     private final ChartOfAccountsId chartId;
     private final AccountId accountId;
     private final String lastFourDigits;
@@ -27,7 +31,7 @@ public final class BankAccount {
 
     private BankAccount(BankAccountId id, ChartOfAccountsId chartId, AccountId accountId, String bankName,
                         String branch, String accountHolder, String lastFourDigits) {
-        this.id = Objects.requireNonNull(id, "id");
+        super(id);
         this.chartId = Objects.requireNonNull(chartId, "chartId");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.bankName = requireText(bankName, "Bank name");
@@ -37,9 +41,9 @@ public final class BankAccount {
     }
 
     /**
-     * A new bank account linked to ledger account {@code accountId} in {@code chartId}. Checks only
-     * its own fields; whether the ledger account may be linked is checked by
-     * {@code BankAccountService}, which is how bank accounts should be created.
+     * A new bank account linked to ledger account {@code accountId} in {@code chartId}. Records
+     * {@code BankAccountCreated}. Checks only its own fields; whether the ledger account may be
+     * linked is checked by {@code BankAccountService}, which is how bank accounts should be created.
      *
      * @param branch         the branch; may be null
      * @param lastFourDigits exactly four digits, the end of the real account or card number
@@ -47,42 +51,33 @@ public final class BankAccount {
      */
     public static BankAccount create(ChartOfAccountsId chartId, AccountId accountId, String bankName,
                                      String branch, String accountHolder, String lastFourDigits) {
-        return new BankAccount(BankAccountId.newId(), chartId, accountId, bankName, branch,
+        BankAccount bankAccount = new BankAccount(BankAccountId.newId(), chartId, accountId, bankName, branch,
                 accountHolder, lastFourDigits);
+        bankAccount.recordEvent(BankAccountEvent.BankAccountCreated.of(bankAccount));
+        return bankAccount;
     }
 
     // ---- changes
 
     /**
-     * Changes all details at once. Checks every field before changing any, so nothing changes if
-     * one is invalid.
+     * Changes the details. Checks every field before changing any, so nothing changes if one is
+     * invalid. Records {@code BankAccountUpdated}, unless nothing actually changed.
      *
      * @param branch the new branch, or null to clear it
      */
     public void changeDetails(String bankName, String branch, String accountHolder) {
         String checkedBank = requireText(bankName, "Bank name");
         String checkedHolder = requireText(accountHolder, "Account holder");
+        Snapshot before = snapshot();
         this.bankName = checkedBank;
         this.branch = optionalText(branch);
         this.accountHolder = checkedHolder;
-    }
-
-    public void changeBankName(String bankName) {
-        this.bankName = requireText(bankName, "Bank name");
-    }
-
-    /** Sets the branch, or clears it with null. */
-    public void changeBranch(String branch) {
-        this.branch = optionalText(branch);
-    }
-
-    public void changeAccountHolder(String accountHolder) {
-        this.accountHolder = requireText(accountHolder, "Account holder");
+        if (!snapshot().equals(before)) {
+            recordEvent(BankAccountEvent.BankAccountUpdated.of(this));
+        }
     }
 
     // ---- queries
-
-    public BankAccountId id() { return id; }
 
     /** The chart of accounts the linked ledger account is in. */
     public ChartOfAccountsId chartId() { return chartId; }
@@ -109,36 +104,29 @@ public final class BankAccount {
     // ---- snapshot
 
     /**
-     * An unchangeable copy of a bank account at one moment, used as an event payload.
+     * An unchangeable copy of a bank account at one moment: for storage and as an event payload.
      *
-     * @param branch null if none
+     * @param branch  null if none
+     * @param version the stored version; see {@link #version()}
      */
     public record Snapshot(BankAccountId id, ChartOfAccountsId chartId, AccountId accountId, String bankName,
-                           String branch, String accountHolder, String lastFourDigits) {
+                           String branch, String accountHolder, String lastFourDigits, long version) {
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id, chartId, accountId, bankName, branch, accountHolder, lastFourDigits);
+        return new Snapshot(id(), chartId, accountId, bankName, branch, accountHolder, lastFourDigits, version());
     }
 
-    /** Rebuilds a stored bank account, running the same checks as {@link #create}. */
+    /** Rebuilds a stored bank account, running the same checks as {@link #create}, without events. */
     public static BankAccount restore(Snapshot s) {
-        java.util.Objects.requireNonNull(s, "snapshot");
-        return new BankAccount(s.id(), s.chartId(), s.accountId(), s.bankName(), s.branch(),
+        Objects.requireNonNull(s, "snapshot");
+        BankAccount bankAccount = new BankAccount(s.id(), s.chartId(), s.accountId(), s.bankName(), s.branch(),
                 s.accountHolder(), s.lastFourDigits());
+        bankAccount.restoreVersion(s.version());
+        return bankAccount;
     }
 
-    // ---- identity
-
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof BankAccount other && id.equals(other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return id.hashCode();
-    }
+    // ---- identity (equality by id comes from Aggregate)
 
     @Override
     public String toString() {

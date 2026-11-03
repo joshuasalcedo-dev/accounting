@@ -1,16 +1,17 @@
 package io.joshuasalcedo.accounting.domain.core.journal;
 
+import io.joshuasalcedo.accounting.domain.DomainClock;
 import io.joshuasalcedo.accounting.domain.Aggregate;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.TransactionId;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccountsId;
 import io.joshuasalcedo.accounting.domain.core.money.Currency;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRate;
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +21,10 @@ import java.util.Optional;
 
 /**
  * A dated set of debit and credit lines that must balance.
+ *
+ * <p>An entry belongs to one set of books: the chart of accounts it is created for. Account
+ * codes are only unique within a chart, so it can only be posted to, and read by a ledger of, that
+ * chart.
  *
  * <p>Start one with {@link #create}, add lines with {@link #debit} and {@link #credit}, then
  * {@link #post} it against its chart of accounts. Posting checks it against the chart (the period
@@ -51,6 +56,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     /** The longest reference id allowed. */
     public static final int MAX_REFERENCE_LENGTH = 100;
 
+    private final ChartOfAccountsId chartId;
     private final LocalDate date;
     private final String description;
     private final FiatCurrency currency;
@@ -61,11 +67,12 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     private JournalEntryId reversalOf; // the entry this one reverses, if it is a reversal
     private JournalEntryId reversedBy; // the reversal, once this entry is voided
 
-    private JournalEntry(JournalEntryId id, LocalDate date, String description, FiatCurrency currency,
-                         TransactionId transactionId) {
+    private JournalEntry(JournalEntryId id, ChartOfAccountsId chartId, LocalDate date, String description,
+                         FiatCurrency currency, TransactionId transactionId) {
         super(id);
+        this.chartId = Objects.requireNonNull(chartId, "chartId");
         this.date = Objects.requireNonNull(date, "date");
-        this.description = Objects.requireNonNull(description, "description");
+        this.description = requireDescription(description);
         this.currency = Objects.requireNonNull(currency, "currency");
         if (currency.isUnknown()) {
             throw new IllegalArgumentException("A journal entry needs a real currency, not " + currency);
@@ -74,18 +81,19 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     }
 
     /**
-     * A new, empty draft not created by a transaction, such as an adjusting entry.
-     *
-     * @param currency the books' base currency, which the entry balances in
+     * A new, empty draft in {@code chart}'s books, not created by a transaction, such as an
+     * adjusting entry. It is kept in the chart's base currency.
      */
-    public static JournalEntry create(LocalDate date, String description, FiatCurrency currency) {
-        return new JournalEntry(JournalEntryId.newId(), date, description, currency, null);
+    public static JournalEntry create(ChartOfAccounts chart, LocalDate date, String description) {
+        Objects.requireNonNull(chart, "chart");
+        return new JournalEntry(JournalEntryId.newId(), chart.id(), date, description, chart.baseCurrency(), null);
     }
 
-    /** A new, empty draft recording {@code transactionId}. */
-    public static JournalEntry create(LocalDate date, String description, FiatCurrency currency,
+    /** A new, empty draft in {@code chart}'s books, recording {@code transactionId}. */
+    public static JournalEntry create(ChartOfAccounts chart, LocalDate date, String description,
                                       TransactionId transactionId) {
-        return new JournalEntry(JournalEntryId.newId(), date, description, currency,
+        Objects.requireNonNull(chart, "chart");
+        return new JournalEntry(JournalEntryId.newId(), chart.id(), date, description, chart.baseCurrency(),
                 Objects.requireNonNull(transactionId, "transactionId"));
     }
 
@@ -111,6 +119,11 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     /** Credits an account kept in the base currency. */
     public JournalEntry credit(Account account, BigDecimal amount) {
         return add(account, amount, Side.CREDIT);
+    }
+
+    /** Debits or credits an account kept in the base currency, by {@code side}. */
+    public JournalEntry debitOrCredit(Account account, Side side, BigDecimal amount) {
+        return add(account, amount, Objects.requireNonNull(side, "side"));
     }
 
     /**
@@ -191,8 +204,8 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
      *
      * @throws IllegalStateException    if it is not a draft, the period is closed, it has fewer than
      *                                  2 lines or it does not balance
-     * @throws IllegalArgumentException if it is in another currency than the books, or a line's
-     *                                  account is not in the chart, inactive or in another currency
+     * @throws IllegalArgumentException if it belongs to another chart, or a line's account is not
+     *                                  in the chart, inactive or in another currency
      */
     public void post(ChartOfAccounts chart) {
         post(chart, true);
@@ -201,6 +214,10 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     private void post(ChartOfAccounts chart, boolean requireActiveAccounts) {
         ensureDraft();
         Objects.requireNonNull(chart, "chart");
+        if (!chart.id().equals(chartId)) {
+            throw new IllegalArgumentException("Journal entry " + id().value()
+                    + " belongs to another set of books (chart " + chartId.value() + ")");
+        }
         if (!currency.equals(chart.baseCurrency())) {
             throw new IllegalArgumentException("This entry is in " + currency.code() + " but the books are in "
                     + chart.baseCurrency().code());
@@ -229,8 +246,8 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                     "Not balanced: debits " + totalDebits() + ", credits " + totalCredits());
         }
         status = Status.POSTED;
-        recordEvent(new JournalEvent.EntryPosted(id(), date, totalDebits(), currency, transactionId, referenceId,
-                reversalOf, Instant.now()));
+        recordEvent(new JournalEvent.EntryPosted(id(), chartId, date, totalDebits(), currency, transactionId,
+                referenceId, reversalOf, DomainClock.now()));
     }
 
     /**
@@ -250,7 +267,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
         if (reason.isBlank()) {
             throw new IllegalArgumentException("A reason is needed to void an entry");
         }
-        JournalEntry reversal = new JournalEntry(JournalEntryId.newId(), date,
+        JournalEntry reversal = new JournalEntry(JournalEntryId.newId(), chartId, date,
                 "Reversal of " + description + " (" + reason.strip() + ")", currency, transactionId);
         reversal.referenceId = referenceId;
         reversal.reversalOf = id();
@@ -261,7 +278,7 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
 
         status = Status.VOIDED;
         reversedBy = reversal.id();
-        recordEvent(new JournalEvent.EntryVoided(id(), reversal.id(), reason.strip(), Instant.now()));
+        recordEvent(new JournalEvent.EntryVoided(id(), chartId, reversal.id(), reason.strip(), DomainClock.now()));
         return reversal;
     }
 
@@ -297,6 +314,9 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /** The chart of accounts (the books) this entry belongs to. */
+    public ChartOfAccountsId chartId() { return chartId; }
+
     public LocalDate date() { return date; }
     public String description() { return description; }
     public Status status() { return status; }
@@ -324,18 +344,20 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
      * @param referenceId   null when none
      * @param reversalOf    null unless this entry is a reversal
      * @param reversedBy    null unless this entry is voided
+     * @param version       the stored version; see {@link #version()}
      */
-    public record Snapshot(JournalEntryId id, LocalDate date, String description, FiatCurrency currency,
+    public record Snapshot(JournalEntryId id, ChartOfAccountsId chartId, LocalDate date, String description,
+                           FiatCurrency currency,
                            TransactionId transactionId, String referenceId, List<JournalLine> lines,
-                           Status status, JournalEntryId reversalOf, JournalEntryId reversedBy) {
+                           Status status, JournalEntryId reversalOf, JournalEntryId reversedBy, long version) {
         public Snapshot {
             lines = List.copyOf(Objects.requireNonNull(lines, "lines"));
         }
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id(), date, description, currency, transactionId, referenceId, lines, status,
-                reversalOf, reversedBy);
+        return new Snapshot(id(), chartId, date, description, currency, transactionId, referenceId, lines, status,
+                reversalOf, reversedBy, version());
     }
 
     /**
@@ -348,12 +370,14 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
      */
     public static JournalEntry restore(Snapshot s) {
         Objects.requireNonNull(s, "snapshot");
-        JournalEntry entry = new JournalEntry(s.id(), s.date(), s.description(), s.currency(), s.transactionId());
+        JournalEntry entry = new JournalEntry(s.id(), s.chartId(), s.date(), s.description(), s.currency(),
+                s.transactionId());
         entry.lines.addAll(s.lines());
         entry.referenceId = s.referenceId() == null ? null : requireReference(s.referenceId());
         entry.status = Objects.requireNonNull(s.status(), "status");
         entry.reversalOf = s.reversalOf();
         entry.reversedBy = s.reversedBy();
+        entry.restoreVersion(s.version());
         if (entry.affectsLedger() && (entry.lines.size() < 2 || !entry.isBalanced())) {
             throw new IllegalArgumentException("Stored entry " + s.id().value() + " is " + s.status()
                     + " but does not balance or has fewer than 2 lines");
@@ -366,6 +390,15 @@ public final class JournalEntry extends Aggregate<JournalEntryId, JournalEvent> 
     }
 
     // ---- checks
+
+    private static String requireDescription(String description) {
+        Objects.requireNonNull(description, "description");
+        String trimmed = description.strip();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("A journal entry needs a description");
+        }
+        return trimmed;
+    }
 
     private static String requireReference(String referenceId) {
         Objects.requireNonNull(referenceId, "referenceId");

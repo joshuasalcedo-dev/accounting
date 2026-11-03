@@ -1,7 +1,7 @@
 package io.joshuasalcedo.accounting.domain.core.report;
 
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
-import io.joshuasalcedo.accounting.application.DefaultChartOfAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.DefaultChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.Side;
 import io.joshuasalcedo.accounting.domain.core.account.Account;
 import io.joshuasalcedo.accounting.domain.core.account.AccountId;
