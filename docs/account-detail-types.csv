@@ -1,0 +1,214 @@
+﻿Category,Account type,Detail type,Description,Source
+Asset,Accounts receivable (A/R),Accounts receivable (A/R),,QuickBooks
+Asset,Current assets,Accounts receivable,,QuickBooks
+Asset,Current assets,Allowance for bad debts,,QuickBooks
+Asset,Current assets,Assets available for sale,,QuickBooks
+Asset,Current assets,Development costs,,QuickBooks
+Asset,Current assets,Employee cash advances,,QuickBooks
+Asset,Current assets,Inventory,,QuickBooks
+Asset,Current assets,Investments - other,,QuickBooks
+Asset,Current assets,Loans to offiicers,,QuickBooks
+Asset,Current assets,Loans to others,,QuickBooks
+Asset,Current assets,Loans to shareholders,,QuickBooks
+Asset,Current assets,Other current assets,,QuickBooks
+Asset,Current assets,Prepaid expenses,,QuickBooks
+Asset,Current assets,Retainage,,QuickBooks
+Asset,Current assets,Undeposited funds,,QuickBooks
+Asset,Current assets,Payment processor balances,,Added
+Asset,Current assets,Funds held by platforms,,Added
+Asset,Current assets,Input VAT,,Added
+Asset,Current assets,Unbilled revenue,,Added
+Asset,Cash and cash equivalents,Cash and cash equivalents,,QuickBooks
+Asset,Cash and cash equivalents,Cash on hand,,QuickBooks
+Asset,Cash and cash equivalents,Client trust account,,QuickBooks
+Asset,Cash and cash equivalents,Money market,,QuickBooks
+Asset,Cash and cash equivalents,Rents held in trust,,QuickBooks
+Asset,Cash and cash equivalents,Savings,,QuickBooks
+Asset,Cash and cash equivalents,Transaction,,QuickBooks
+Asset,Cash and cash equivalents,E-wallet,,Added
+Asset,Fixed assets,Accumulated depletion,,QuickBooks
+Asset,Fixed assets,"Accumulated depreciation on property, plant and equipment",,QuickBooks
+Asset,Fixed assets,Buildings,,QuickBooks
+Asset,Fixed assets,Depletable assets,,QuickBooks
+Asset,Fixed assets,Furnitures and fixtures,,QuickBooks
+Asset,Fixed assets,Intangible assets,,QuickBooks
+Asset,Fixed assets,Land,,QuickBooks
+Asset,Fixed assets,Leasehold improvements,,QuickBooks
+Asset,Fixed assets,Machinery and equipment,,QuickBooks
+Asset,Fixed assets,Other fixed assets,,QuickBooks
+Asset,Fixed assets,Vehicles,,QuickBooks
+Asset,Non-current assets,Accumulated amortisation of non-current assets,,QuickBooks
+Asset,Non-current assets,Assets held for sale,,QuickBooks
+Asset,Non-current assets,Deferred tax,,QuickBooks
+Asset,Non-current assets,Goodwill,,QuickBooks
+Asset,Non-current assets,Intangible assets,,QuickBooks
+Asset,Non-current assets,Investments,,QuickBooks
+Asset,Non-current assets,Lease buyout,,QuickBooks
+Asset,Non-current assets,Licences,,QuickBooks
+Asset,Non-current assets,Long-term investments,,QuickBooks
+Asset,Non-current assets,Organisational costs,,QuickBooks
+Asset,Non-current assets,Other non-current assets,,QuickBooks
+Asset,Non-current assets,Security deposits,,QuickBooks
+Asset,Non-current assets,Right-of-use assets,,Added
+Asset,Non-current assets,Capitalised software,,Added
+Asset,Non-current assets,Digital assets,,Added
+Liability,Accounts payable (A/P),Accounts payable (A/P),,QuickBooks
+Liability,Credit card,Credit card,,QuickBooks
+Liability,Current liabilities,Accrued liabilities,,QuickBooks
+Liability,Current liabilities,BAS payable,,QuickBooks
+Liability,Current liabilities,Client trust accounts - liabilities,,QuickBooks
+Liability,Current liabilities,Current liabilities,,QuickBooks
+Liability,Current liabilities,Current tax liability,,QuickBooks
+Liability,Current liabilities,Current portion of employee benefits obligations,,QuickBooks
+Liability,Current liabilities,Current portion of obligations under finance leases,,QuickBooks
+Liability,Current liabilities,Dividends payable,,QuickBooks
+Liability,Current liabilities,Federal income tax payable,,QuickBooks
+Liability,Current liabilities,Income tax payable,,QuickBooks
+Liability,Current liabilities,Insurance payable,,QuickBooks
+Liability,Current liabilities,Line of credit,,QuickBooks
+Liability,Current liabilities,Loan payable,,QuickBooks
+Liability,Current liabilities,Other current liabilities,,QuickBooks
+Liability,Current liabilities,Payroll clearing,,QuickBooks
+Liability,Current liabilities,Payroll liabilities,,QuickBooks
+Liability,Current liabilities,Prepaid expenses payable,,QuickBooks
+Liability,Current liabilities,Rents in trust - liability,,QuickBooks
+Liability,Current liabilities,Short term borrowings from related parties,,QuickBooks
+Liability,Current liabilities,Sundry debtors and creditors,,QuickBooks
+Liability,Current liabilities,Deferred revenue,,Added
+Liability,Current liabilities,Customer deposits,,Added
+Liability,Current liabilities,Output VAT,,Added
+Liability,Current liabilities,Withholding tax payable,,Added
+Liability,Current liabilities,Commissions payable,,Added
+Liability,Current liabilities,Payouts payable,,Added
+Liability,Current liabilities,Gift cards and store credit,,Added
+Liability,Non-current liabilities,Accrued holiday payable,,QuickBooks
+Liability,Non-current liabilities,Accrued non-current liabilities,,QuickBooks
+Liability,Non-current liabilities,Bank loans,,QuickBooks
+Liability,Non-current liabilities,Debts related to participating interests,,QuickBooks
+Liability,Non-current liabilities,Liabilities related to assets held for sale,,QuickBooks
+Liability,Non-current liabilities,Long term borrowings,,QuickBooks
+Liability,Non-current liabilities,Long-term debt,,QuickBooks
+Liability,Non-current liabilities,Notes payable,,QuickBooks
+Liability,Non-current liabilities,Other non-current liabilities,,QuickBooks
+Liability,Non-current liabilities,Shareholder notes payable,,QuickBooks
+Liability,Non-current liabilities,Staff and related accounts,,QuickBooks
+Equity,Owner's equity,Accumulated adjustment,,QuickBooks
+Equity,Owner's equity,Divident disbursed,,QuickBooks
+Equity,Owner's equity,Equity in earnings of subsidiaries,,QuickBooks
+Equity,Owner's equity,Opening balance equity,,QuickBooks
+Equity,Owner's equity,Ordinary shares,,QuickBooks
+Equity,Owner's equity,Other comprehensive income,,QuickBooks
+Equity,Owner's equity,Owner's equity,,QuickBooks
+Equity,Owner's equity,Paid-in capital or surplus,,QuickBooks
+Equity,Owner's equity,Partner contributions,,QuickBooks
+Equity,Owner's equity,Partner distributions,,QuickBooks
+Equity,Owner's equity,Partner's equity,,QuickBooks
+Equity,Owner's equity,Preferred shares,,QuickBooks
+Equity,Owner's equity,Retained shares,,QuickBooks
+Equity,Owner's equity,Retained earnings,,QuickBooks
+Equity,Owner's equity,Share capital,,QuickBooks
+Equity,Owner's equity,Treasury shares,,QuickBooks
+Revenue,Income,Discounts/Refunds given,,QuickBooks
+Revenue,Income,Non-profit income,,QuickBooks
+Revenue,Income,Operating grants,,QuickBooks
+Revenue,Income,Other primary income,,QuickBooks
+Revenue,Income,Other current operating income,,QuickBooks
+Revenue,Income,Own work capitalised,,QuickBooks
+Revenue,Income,Revenue - general,,QuickBooks
+Revenue,Income,Sales - retail,,QuickBooks
+Revenue,Income,Sales - wholesale,,QuickBooks
+Revenue,Income,Sales of product income,,QuickBooks
+Revenue,Income,Service/Fee income,,QuickBooks
+Revenue,Income,Unapplied cash payment income,,QuickBooks
+Revenue,Income,Commission income,,Added
+Revenue,Income,Subscription revenue,,Added
+Revenue,Income,Platform and marketplace sales,,Added
+Revenue,Income,Affiliate and referral income,,Added
+Revenue,Income,Licensing and royalty income,,Added
+Revenue,Income,Advertising and sponsorship income,,Added
+Revenue,Income,Tips and donations received,,Added
+Revenue,Other income,Dividend income,,QuickBooks
+Revenue,Other income,Interest earned,,QuickBooks
+Revenue,Other income,Loss of disposal of assets,,QuickBooks
+Revenue,Other income,Other investment income,,QuickBooks
+Revenue,Other income,Other miscellaneous income,,QuickBooks
+Revenue,Other income,Other operating income,,QuickBooks
+Revenue,Other income,Tax-exempt interest,,QuickBooks
+Revenue,Other income,"Unrealised loss on securities, net of tax",,QuickBooks
+Expense,Cost of Sales,Cost of sales,,QuickBooks
+Expense,Cost of Sales,Cost of labour - COS,,QuickBooks
+Expense,Cost of Sales,Equipment rental - COS,,QuickBooks
+Expense,Cost of Sales,Freight and delivery - COS,,QuickBooks
+Expense,Cost of Sales,Other costs of sales - COS,,QuickBooks
+Expense,Cost of Sales,"Shipping, Freight and Delivery - COS",,QuickBooks
+Expense,Cost of Sales,Supplies and materials - COS,,QuickBooks
+Expense,Cost of Sales,Sales commissions - COS,,Added
+Expense,Cost of Sales,Payment processing fees - COS,,Added
+Expense,Cost of Sales,Platform and marketplace fees - COS,,Added
+Expense,Cost of Sales,Hosting and infrastructure - COS,,Added
+Expense,Cost of Sales,AI and API usage - COS,,Added
+Expense,Cost of Sales,Contractor costs - COS,,Added
+Expense,Cost of Sales,Revenue share and payouts - COS,,Added
+Expense,Expenses,Advertising/Promotional,,QuickBooks
+Expense,Expenses,Amortisation expense,,QuickBooks
+Expense,Expenses,Auto,,QuickBooks
+Expense,Expenses,Bad debts,,QuickBooks
+Expense,Expenses,Bank charges,,QuickBooks
+Expense,Expenses,Charitable contributions,,QuickBooks
+Expense,Expenses,Commissions and fees,,QuickBooks
+Expense,Expenses,Cost of labour,,QuickBooks
+Expense,Expenses,Distribution costs,,QuickBooks
+Expense,Expenses,Dues and subscriptions,,QuickBooks
+Expense,Expenses,Entertainment,,QuickBooks
+Expense,Expenses,Equipment rental,,QuickBooks
+Expense,Expenses,External services,,QuickBooks
+Expense,Expenses,Finance costs,,QuickBooks
+Expense,Expenses,Income tax expense,,QuickBooks
+Expense,Expenses,Insurance,,QuickBooks
+Expense,Expenses,Interest paid,,QuickBooks
+Expense,Expenses,Legal and professional fees,,QuickBooks
+Expense,Expenses,"Loss of discountinued operations, net of tax",,QuickBooks
+Expense,Expenses,Management compensation,,QuickBooks
+Expense,Expenses,Meals and entertainment,,QuickBooks
+Expense,Expenses,Office/General administrative expenses,,QuickBooks
+Expense,Expenses,Other miscellaneous service cost,,QuickBooks
+Expense,Expenses,Other current operating charges,,QuickBooks
+Expense,Expenses,Other external services,,QuickBooks
+Expense,Expenses,Other selling expenses,,QuickBooks
+Expense,Expenses,Payroll expenses,,QuickBooks
+Expense,Expenses,"Project studies, survey, assessments",,QuickBooks
+Expense,Expenses,Promotional meals,,QuickBooks
+Expense,Expenses,Rent or lease of buildings,,QuickBooks
+Expense,Expenses,Repair and maintenance,,QuickBooks
+Expense,Expenses,Shipping and delivery expense,,QuickBooks
+Expense,Expenses,"Shipping, freight, and delivery",,QuickBooks
+Expense,Expenses,Staff costs,,QuickBooks
+Expense,Expenses,Sundry,,QuickBooks
+Expense,Expenses,Supplies and materials,,QuickBooks
+Expense,Expenses,Taxes paid,,QuickBooks
+Expense,Expenses,Travel,,QuickBooks
+Expense,Expenses,Travel expenses - general and admin expenses,,QuickBooks
+Expense,Expenses,Travel expenses - selling expenses,,QuickBooks
+Expense,Expenses,Travel meals,,QuickBooks
+Expense,Expenses,Unapplied cash bill payment expense,,QuickBooks
+Expense,Expenses,Utilities,,QuickBooks
+Expense,Expenses,Software subscriptions,,Added
+Expense,Expenses,AI tools and API usage,,Added
+Expense,Expenses,Cloud hosting and infrastructure,,Added
+Expense,Expenses,Domains and websites,,Added
+Expense,Expenses,Telephone and internet,,Added
+Expense,Expenses,Co-working and virtual office,,Added
+Expense,Expenses,Contractors and freelancers,,Added
+Expense,Expenses,Online advertising,,Added
+Expense,Expenses,Influencer marketing,,Added
+Expense,Expenses,Content production,,Added
+Expense,Expenses,Merchant and payment processing fees,,Added
+Expense,Expenses,Training and education,,Added
+Expense,Expenses,Recruitment and hiring,,Added
+Expense,Expenses,Employer statutory contributions,,Added
+Expense,Other expense,Amortisation,,QuickBooks
+Expense,Other expense,BAS roundoff gain or loss,,QuickBooks
+Expense,Other expense,Depreciation,,QuickBooks
+Expense,Other expense,Exchange gain or loss,,QuickBooks
+Expense,Other expense,Other expenses,,QuickBooks
+Expense,Other expense,Penalties and settlements,,QuickBooks
