@@ -71,7 +71,7 @@ class CoreServicesTest {
     @Test
     void aVoidedEntrysReferenceCanBeUsedAgain() {
         JournalEntry wrong = save(post(sale("OR-0001", "500")));
-        JournalService.Voided voided = journalService.voidEntry(chart, wrong, NOV_10, "Wrong amount");
+        JournalService.Voided voided = journalService.voidEntry(chart, wrong, NOV_10, "Wrong amount", EntryLock.none());
         saved.add(voided.reversal());
 
         JournalEntry corrected = sale("OR-0001", "550");

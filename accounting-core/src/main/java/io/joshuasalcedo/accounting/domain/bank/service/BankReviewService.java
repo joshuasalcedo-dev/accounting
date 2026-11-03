@@ -17,6 +17,7 @@ import io.joshuasalcedo.accounting.domain.core.journal.JournalLine;
 import io.joshuasalcedo.accounting.domain.core.money.Currency;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRate;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRates;
+import io.joshuasalcedo.accounting.domain.core.service.EntryLock;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -240,11 +241,19 @@ public final class BankReviewService {
      * Undoes the review so the transaction waits for review again. If it was added, its entry is
      * voided by a reversal dated {@code date}; if it was matched or excluded, the books do not change.
      *
+     * <p>A transaction whose entry is locked, e.g. reconciled, cannot be reopened.
+     *
      * @param addedEntry the entry it was added to, when it was added; ignored otherwise
+     * @param lock       says whether its entry is locked, e.g. {@code reconciledEntries.asEntryLock()}
+     * @throws IllegalStateException if its entry is locked
      */
     public Reviewed reopen(ChartOfAccounts chart, BankTransaction transaction, JournalEntry addedEntry,
-                           LocalDate date, String reason) {
+                           LocalDate date, String reason, EntryLock lock) {
         Objects.requireNonNull(transaction, "transaction");
+        Objects.requireNonNull(lock, "lock");
+        transaction.entryId().ifPresent(entryId -> lock.reasonLocked(entryId).ifPresent(why -> {
+            throw new IllegalStateException("This transaction cannot be reopened: " + why);
+        }));
         if (transaction.status() != BankTransaction.Status.ADDED) {
             transaction.reopen();
             return new Reviewed(transaction, List.of());

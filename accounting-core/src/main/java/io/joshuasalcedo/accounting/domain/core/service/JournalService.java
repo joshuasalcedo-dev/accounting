@@ -47,13 +47,20 @@ public final class JournalService {
     }
 
     /**
-     * Voids a posted entry by posting its mirror image dated {@code date}.
+     * Voids a posted entry by posting its mirror image dated {@code date}. A locked entry, e.g. one
+     * cleared in a completed bank reconciliation, is refused.
      *
+     * @param lock says whether the entry is locked; {@link EntryLock#none()} if nothing locks entries
      * @return both entries; save both
+     * @throws IllegalStateException if the entry is locked, or voiding fails its checks
      * @see JournalEntry#voidEntry
      */
-    public Voided voidEntry(ChartOfAccounts chart, JournalEntry entry, LocalDate date, String reason) {
+    public Voided voidEntry(ChartOfAccounts chart, JournalEntry entry, LocalDate date, String reason, EntryLock lock) {
         Objects.requireNonNull(entry, "entry");
+        Objects.requireNonNull(lock, "lock");
+        lock.reasonLocked(entry.id()).ifPresent(why -> {
+            throw new IllegalStateException("Entry " + entry.id().value() + " cannot be voided: " + why);
+        });
         JournalEntry reversal = entry.voidEntry(chart, date, reason);
         return new Voided(entry, reversal);
     }

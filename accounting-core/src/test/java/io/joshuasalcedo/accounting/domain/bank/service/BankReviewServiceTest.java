@@ -23,6 +23,7 @@ import io.joshuasalcedo.accounting.domain.core.journal.JournalLine;
 import io.joshuasalcedo.accounting.domain.core.ledger.Ledger;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRate;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRates;
+import io.joshuasalcedo.accounting.domain.core.service.EntryLock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -234,7 +235,7 @@ class BankReviewServiceTest {
         BankTransaction ride = bdoLine("-1200", "GRAB");
         JournalEntry entry = save(review.add(chart, bdo, ride, EntryTemplate.to(TRAVEL), NO_RATES));
 
-        BankReviewService.Reviewed reopened = review.reopen(chart, ride, entry, NOV_10, "Wrong account");
+        BankReviewService.Reviewed reopened = review.reopen(chart, ride, entry, NOV_10, "Wrong account", EntryLock.none());
         books.add(reopened.entries().get(1));
 
         assertThat(ride.status()).isEqualTo(BankTransaction.Status.FOR_REVIEW);
