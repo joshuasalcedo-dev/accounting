@@ -161,7 +161,7 @@ final class SimulatedBusiness {
 
     private void setUp() {
         clock.moveTo(start);
-        chart = bench.time("set up", () -> accounting.createChartOfAccounts(PHP, true));
+        chart = bench.time("set up", () -> accounting.createChartOfAccounts(PHP));
         bench.time("set up", () -> {
             accounting.enableCurrency(chart.id(), USD);
             bdo = accounting.addBankAccount(chart.id(), new AddBankAccountCommand(CASH_IN_BANK, "BDO", "Makati", "Sim Business", "1234"));

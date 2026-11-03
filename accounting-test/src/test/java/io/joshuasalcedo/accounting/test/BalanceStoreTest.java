@@ -54,7 +54,7 @@ class BalanceStoreTest {
         var ports = AccountingStorage.connect(database, event -> { }, NO_RATES);
         accounting = new AccountingService(ports);
         reporting = new ReportingService(ports);
-        chart = accounting.createChartOfAccounts(PHP, true);
+        chart = accounting.createChartOfAccounts(PHP);
         accounting.enableCurrency(chart.id(), USD);
         accounting.addAccount(chart.id(), Account.create(USD_SAVINGS, DetailType.CashAndCashEquivalents.SAVINGS, "USD Savings", USD));
         post(JAN_10, "Owner invests", CASH, OWNERS_EQUITY, "100000.00");

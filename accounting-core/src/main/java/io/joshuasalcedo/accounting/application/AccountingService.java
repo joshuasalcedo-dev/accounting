@@ -165,16 +165,12 @@ public class AccountingService implements AutoCloseable {
         return chart;
     }
 
-    /**
-     * Sets up a chart from the general business template.
-     *
-     * @param multiCurrency kept for the set-up screen; any chart can enable more currencies later
-     */
-    public ChartOfAccounts createChartOfAccounts(FiatCurrency mainCurrency, boolean multiCurrency) {
+    /** Sets up a chart from the general business template; more currencies can be enabled later. */
+    public ChartOfAccounts createChartOfAccounts(FiatCurrency mainCurrency) {
         Industry general = ports.templates().industries().stream()
                 .filter(i -> i.code().equals(Industry.GENERAL)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("The general starter chart is missing"));
-        return createChartOfAccounts(new BusinessProperty(mainCurrency, general, multiCurrency));
+        return createChartOfAccounts(new BusinessProperty(mainCurrency, general));
     }
 
     /**

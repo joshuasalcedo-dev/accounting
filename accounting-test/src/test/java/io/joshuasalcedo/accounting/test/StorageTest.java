@@ -71,7 +71,7 @@ class StorageTest {
         accounting = new AccountingService(ports);
         reporting = new ReportingService(ports);
         chart = accounting.createChartOfAccounts(new BusinessProperty(PHP,
-                accounting.industries().stream().filter(i -> i.code().equals("retail")).findFirst().orElseThrow(), true));
+                accounting.industries().stream().filter(i -> i.code().equals("retail")).findFirst().orElseThrow()));
         bdo = accounting.addBankAccount(chart.id(), new AddBankAccountCommand(CASH_IN_BANK, "BDO", "Makati", "Joshua Salcedo", "1234"));
     }
 
