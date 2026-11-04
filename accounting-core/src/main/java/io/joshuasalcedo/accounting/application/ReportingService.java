@@ -37,6 +37,7 @@ import io.joshuasalcedo.accounting.domain.core.report.TrialBalance;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -126,6 +127,17 @@ public class ReportingService {
         return read("income statement", () -> balancesUpTo(chartId, to).incomeStatement(from, to));
     }
 
+    /**
+     * The income statement shown in another currency, e.g. books kept in USD shown in PHP: each day's income and
+     * expenses at that day's rate; accounts kept in {@code currency} keep their own amounts.
+     *
+     * @throws IllegalStateException if there is no exchange rate for a day with activity
+     */
+    public IncomeStatement incomeStatement(ChartOfAccountsId chartId, LocalDate from, LocalDate to, FiatCurrency currency) {
+        return read("income statement in " + currency.code(),
+                () -> balancesUpTo(chartId, to).incomeStatement(from, to, currency, ports.rates()));
+    }
+
     public BalanceSheet balanceSheet(ChartOfAccountsId chartId, LocalDate asOf) {
         return read("balance sheet", () -> balancesUpTo(chartId, asOf).balanceSheet(asOf));
     }
@@ -206,6 +218,13 @@ public class ReportingService {
     /** The income statement of only the lines tagged {@code tag}, e.g. the profit made for one principal. */
     public IncomeStatement incomeStatement(ChartOfAccountsId chartId, LocalDate from, LocalDate to, Tag tag) {
         return read("income statement for tag", () -> tagged(chartId, tag, to).incomeStatement(from, to));
+    }
+
+    /** The income statement of only the lines tagged {@code tag}, shown in {@code currency}. */
+    public IncomeStatement incomeStatement(ChartOfAccountsId chartId, LocalDate from, LocalDate to, Tag tag,
+                                           FiatCurrency currency) {
+        return read("income statement for tag in " + currency.code(),
+                () -> tagged(chartId, tag, to).incomeStatement(from, to, currency, ports.rates()));
     }
 
     /** The trial balance of only the lines tagged {@code tag}. */

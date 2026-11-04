@@ -44,6 +44,7 @@ CONTRA = {
     "Dividend disbursed", "Partner distributions", "Treasury shares",
     "Discounts/Refunds given", "Loss of disposal of assets",
     "Unrealised loss on securities, net of tax",
+    "Platform fees on agent sales", "Principal's share",
 }
 
 # typos in the QuickBooks template

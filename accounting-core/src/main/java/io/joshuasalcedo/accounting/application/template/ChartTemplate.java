@@ -39,9 +39,12 @@ public record ChartTemplate(Industry industry, List<AccountTemplate> accounts) {
         }
     }
 
-    /** New, active accounts made from the template, all kept in {@code currency}. */
-    public List<Account> toAccounts(Currency currency) {
-        Objects.requireNonNull(currency, "currency");
-        return accounts.stream().map(a -> a.toAccount(currency)).toList();
+    /**
+     * New, active accounts made from the template: each in its own currency when it names one, the rest in
+     * {@code baseCurrency}. The chart enables every currency they use when it is created.
+     */
+    public List<Account> toAccounts(Currency baseCurrency) {
+        Objects.requireNonNull(baseCurrency, "baseCurrency");
+        return accounts.stream().map(a -> a.toAccount(baseCurrency)).toList();
     }
 }

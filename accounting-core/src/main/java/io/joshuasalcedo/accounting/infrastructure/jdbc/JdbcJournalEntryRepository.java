@@ -162,16 +162,41 @@ public final class JdbcJournalEntryRepository implements JournalEntryRepository 
                 row -> tags.computeIfAbsent(row.getString("entry_id") + "|" + row.getInt("line_no"), k -> new ArrayList<>())
                         .add(new Tag(row.getString("tag_key"), row.getString("tag_value"))),
                 params);
-        Map<String, List<JournalLine>> byEntry = new HashMap<>();
-        Jdbc.query(connection, "SELECT l.* FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id WHERE " + where
-                        + " ORDER BY l.entry_id, l.line_no",
-                row -> byEntry.computeIfAbsent(row.getString("entry_id"), k -> new ArrayList<>())
-                        .add(line(row).withTags(tags.getOrDefault(row.getString("entry_id") + "|" + row.getInt("line_no"), List.of()))),
+        // no ORDER BY: sorting there makes the database read every line ever posted (by the lines' own index) instead of
+        // starting from the entries asked for; each entry's few lines are put in order here
+        // the lines through the entries' own index only (a join to account here made the database read every line);
+        // each line's account id is completed from its chart's accounts, read once per chart
+        Map<String, Map<String, UUID>> accountsByChart = new HashMap<>();
+        Map<String, java.util.TreeMap<Integer, JournalLine>> byEntry = new HashMap<>();
+        Jdbc.query(connection, "SELECT l.*, e.chart_id AS entry_chart FROM journal_line l JOIN journal_entry e"
+                        + " ON e.id = l.entry_id WHERE " + where,
+                row -> {
+                    String chart = row.getString("entry_chart");
+                    Map<String, UUID> accounts = accountsByChart.computeIfAbsent(chart, c -> accountIds(connection, c));
+                    byEntry.computeIfAbsent(row.getString("entry_id"), k -> new java.util.TreeMap<>())
+                            .put(row.getInt("line_no"), line(row, accounts.get(row.getString("account_id"))).withTags(
+                                    tags.getOrDefault(row.getString("entry_id") + "|" + row.getInt("line_no"), List.of())));
+                    return null;
+                },
                 params);
-        return byEntry;
+        Map<String, List<JournalLine>> inOrder = new HashMap<>();
+        byEntry.forEach((entry, lines) -> inOrder.put(entry, new ArrayList<>(lines.values())));
+        return inOrder;
     }
 
-    private static JournalLine line(ResultSet row) throws SQLException {
+    /** A chart's accounts: code to the account's own id. */
+    private static Map<String, UUID> accountIds(Connection connection, String chart) {
+        Map<String, UUID> ids = new HashMap<>();
+        try {
+            Jdbc.query(connection, "SELECT account_id, id FROM account WHERE chart_id = ?",
+                    row -> ids.put(row.getString("account_id"), Jdbc.getUuid(row, "id")), chart);
+        } catch (SQLException e) {
+            throw new io.joshuasalcedo.accounting.infrastructure.AccountingStorageException("Reading the accounts failed", e);
+        }
+        return ids;
+    }
+
+    private static JournalLine line(ResultSet row, UUID accountUuid) throws SQLException {
         String foreignCurrency = row.getString("foreign_currency");
         ForeignAmount foreign = null;
         if (foreignCurrency != null) {
@@ -180,7 +205,9 @@ public final class JdbcJournalEntryRepository implements JournalEntryRepository 
                     Codecs.currency(row.getString("rate_to")), Jdbc.getAmount(row, "rate"), Jdbc.getDate(row, "rate_date"));
             foreign = new ForeignAmount(Codecs.currency(foreignCurrency), Jdbc.getAmount(row, "foreign_amount"), rate);
         }
-        return new JournalLine(new AccountId(row.getString("account_id")), Jdbc.getAmount(row, "amount"),
+        AccountId accountId = accountUuid == null ? new AccountId(row.getString("account_id"))
+                : new AccountId(row.getString("account_id"), accountUuid);
+        return new JournalLine(accountId, Jdbc.getAmount(row, "amount"),
                 Side.valueOf(row.getString("side")), foreign);
     }
 

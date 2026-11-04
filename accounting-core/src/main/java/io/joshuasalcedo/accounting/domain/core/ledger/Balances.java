@@ -8,6 +8,7 @@ import io.joshuasalcedo.accounting.domain.core.account.AccountType;
 import io.joshuasalcedo.accounting.domain.core.account.ChartOfAccounts;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRate;
+import io.joshuasalcedo.accounting.domain.core.money.ExchangeRates;
 import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 import io.joshuasalcedo.accounting.domain.core.report.AccountBalance;
 import io.joshuasalcedo.accounting.domain.core.report.BalanceSheet;
@@ -187,6 +188,61 @@ public final class Balances {
                 .map(a -> new AccountBalance(a, operatingChange(a, from, to)))
                 .filter(b -> b.amount().signum() != 0)
                 .toList());
+    }
+
+    /**
+     * The income statement translated into {@code currency}, e.g. books kept in USD shown in PHP. Income and
+     * expenses are translated as they happened: each day's activity at that day's rate from {@code rates}. An
+     * account kept in {@code currency} is not translated: its own amounts are used, exactly. Year-end closing
+     * entries are left out, as in the statement in the base currency.
+     *
+     * @throws IllegalStateException if {@code rates} has no rate for a day with activity
+     */
+    public IncomeStatement incomeStatement(LocalDate from, LocalDate to, FiatCurrency currency, ExchangeRates rates) {
+        Objects.requireNonNull(currency, "currency");
+        Objects.requireNonNull(rates, "rates");
+        if (currency.equals(chart.baseCurrency())) {
+            return incomeStatement(from, to);
+        }
+        return new IncomeStatement(from, to, currency, chart.accounts().stream()
+                .filter(Balances::isIncomeStatement)
+                .map(a -> new AccountBalance(a, translatedChange(a, from, to, currency, rates)))
+                .filter(b -> b.amount().signum() != 0)
+                .toList());
+    }
+
+    /** An account's change in the period in {@code currency}, on its normal side, without closing entries. */
+    private BigDecimal translatedChange(Account account, LocalDate from, LocalDate to, FiatCurrency currency,
+                                       ExchangeRates rates) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (DailyTotal t : totals(account.id(), t -> isBetween(t, from, to))) {
+            BigDecimal net = t.debit().subtract(t.closingDebit()).subtract(t.credit().subtract(t.closingCredit()));
+            if (net.signum() == 0) {
+                continue;
+            }
+            BigDecimal day;
+            if (account.currency().equals(currency)) {
+                // its own amounts; a closing entry on the same day is left out in proportion
+                BigDecimal foreign = t.foreignDebit().subtract(t.foreignCredit());
+                BigDecimal all = t.debit().subtract(t.credit());
+                day = all.compareTo(net) == 0 ? foreign
+                        : foreign.multiply(net).divide(all, currency.decimalPlaces(), java.math.RoundingMode.HALF_EVEN);
+            } else {
+                day = rate(rates, t.date(), currency).convert(net);
+            }
+            total = total.add(account.normalSide() == Side.DEBIT ? day : day.negate());
+        }
+        return total;
+    }
+
+    /** The base currency's rate into {@code currency} on {@code date}, or the inverse of the rate the other way. */
+    private ExchangeRate rate(ExchangeRates rates, LocalDate date, FiatCurrency currency) {
+        return rates.find(chart.baseCurrency(), currency, date)
+                .or(() -> rates.find(currency, chart.baseCurrency(), date).map(r -> new ExchangeRate(
+                        chart.baseCurrency(), currency, BigDecimal.ONE.divide(r.rate(), MathContext.DECIMAL64), date)))
+                .orElseThrow(() -> new IllegalStateException("No exchange rate from " + chart.baseCurrency().code()
+                        + " to " + currency.code() + " for " + date + ", needed to show the income statement in "
+                        + currency.code()));
     }
 
     /**

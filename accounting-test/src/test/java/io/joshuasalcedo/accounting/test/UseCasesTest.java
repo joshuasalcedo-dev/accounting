@@ -92,6 +92,7 @@ class UseCasesTest {
     @Test
     void onlyANeverUsedAccountCanBeRemoved() {
         Account unused = accounting.addAccount(BOOKS, "Never used", DetailType.Expenses.TRAVEL);
+        post(JAN_10, "Owner puts money in", CASH, OWNERS_EQUITY, "10.00");   // a bank can't go below zero
         post(JAN_10, "Fee", BANK_CHARGES, CASH, "10.00");
 
         accounting.removeAccount(BOOKS, unused.id());
@@ -105,6 +106,7 @@ class UseCasesTest {
 
     @Test
     void anAccountWithLaterPostingsCannotBeDeactivated() {
+        post(MAR_1, "Owner puts money in", CASH, OWNERS_EQUITY, "10.00");
         post(MAR_1, "Later fee", BANK_CHARGES, CASH, "10.00");
 
         assertThatThrownBy(() -> accounting.deactivateAccount(BOOKS, BANK_CHARGES, JAN_31))

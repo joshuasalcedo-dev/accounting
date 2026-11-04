@@ -22,8 +22,9 @@ CREATE TABLE IF NOT EXISTS chart_currency (
 );
 
 CREATE TABLE IF NOT EXISTS account (
+    id           VARCHAR(36)  NOT NULL UNIQUE,  -- the account's own UUID: other data links to the account by it
     chart_id     VARCHAR(36)  NOT NULL REFERENCES chart_of_accounts (id),
-    account_id   VARCHAR(5)   NOT NULL,
+    account_id   VARCHAR(5)   NOT NULL,         -- the account code
     line_no      INTEGER      NOT NULL,
     name         VARCHAR(200) NOT NULL,
     detail_type  VARCHAR(100) NOT NULL,

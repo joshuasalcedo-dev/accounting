@@ -96,6 +96,38 @@ class ResourceChartTemplatesTest {
     }
 
     @Test
+    void anAccountCanBeKeptInItsOwnCurrency(@TempDir Path folder) throws IOException {
+        Files.writeString(folder.resolve("common.csv"), HEADER);
+        Path agency = Files.createDirectory(folder.resolve("agency"));
+        Files.writeString(agency.resolve("industry.properties"), "name=Agency\n");
+        Files.writeString(agency.resolve("accounts.csv"), "Code,Name,Account type,Detail type,Currency\n"
+                + "10200,Cash in bank,Cash and cash equivalents,Cash and cash equivalents,\n"
+                + "40100,Commissions,Income,Service/Fee income,USD\n");
+
+        List<Account> accounts = new ResourceChartTemplates(folder).findByIndustry("agency").orElseThrow()
+                .toAccounts(PHP);
+        ChartOfAccounts chart = charts.create(PHP, accounts);
+
+        assertThat(accounts).extracting(a -> a.id().value() + " " + a.currency().code())
+                .containsExactly("10200 PHP", "40100 USD");
+        assertThat(chart.isEnabled(USD)).isTrue();
+    }
+
+    @Test
+    void anUnknownCurrencyNamesTheFileAndLine(@TempDir Path folder) throws IOException {
+        Files.writeString(folder.resolve("common.csv"), HEADER);
+        Path shop = Files.createDirectory(folder.resolve("shop"));
+        Files.writeString(shop.resolve("industry.properties"), "name=Shop\n");
+        Files.writeString(shop.resolve("accounts.csv"), HEADER
+                + "40300,Sales,Income,Sales - retail,XYZ\n");
+
+        assertThatThrownBy(() -> new ResourceChartTemplates(folder))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("accounts.csv:2")
+                .hasMessageContaining("Unknown currency XYZ");
+    }
+
+    @Test
     void aMistakeNamesTheFileAndLine(@TempDir Path folder) throws IOException {
         Files.writeString(folder.resolve("common.csv"), HEADER);
         Path shop = Files.createDirectory(folder.resolve("shop"));

@@ -21,7 +21,9 @@ public final class Account {
 
     private Account(AccountId id, AccountDetails details, String name, Currency currency,
                     boolean active, AccountId parentId) {
-        this.id = Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(id, "id");
+        // every account has its own UUID: a new one gets it here, a stored one brings it back
+        this.id = id.id() == null ? id.withId(java.util.UUID.randomUUID()) : id;
         this.details = Objects.requireNonNull(details, "details");
         this.currency = Objects.requireNonNull(currency, "currency");
         if (currency.isUnknown()) {

@@ -445,6 +445,7 @@ public class AccountingService implements AutoCloseable {
         change("post entry", saved -> {
             ChartOfAccounts chart = chart(chartId);
             journalService.post(chart, draft, ports.entries()::findByReferenceId);
+            refuseOverdraft(chart, draft);
             return saved.add(draft);
         });
         LOG.log(Level.DEBUG, "Posted entry {0} in chart {1} dated {2}", draft.id().value(), chartId.value(), draft.date());
@@ -498,6 +499,7 @@ public class AccountingService implements AutoCloseable {
                 }
             }
             journalService.post(chart, draft, ports.entries()::findByReferenceId);
+            refuseOverdraft(chart, draft);
             isNew[0] = true;
             return saved.add(draft);
         });
@@ -533,9 +535,18 @@ public class AccountingService implements AutoCloseable {
             Side side = balance.getValue().signum() > 0 ? account.normalSide() : account.normalSide().opposite();
             BigDecimal amount = balance.getValue().abs();
             lines.add(new TransactionRecord.Line(account.id(), side, amount, List.of()));
-            BigDecimal base = account.currency().equals(chart.baseCurrency()) ? amount
-                    : ports.rates().require(account.currency(), chart.baseCurrency(), asOf).convert(amount);
-            debits = side == Side.DEBIT ? debits.add(base) : debits.subtract(base);
+            // the balancing amount is kept in Opening balance equity's own currency: a balance in that currency adds as
+            // it is; any other goes through the base currency
+            BigDecimal inEquity;
+            if (account.currency().equals(openingEquity.currency())) {
+                inEquity = amount;
+            } else {
+                BigDecimal base = account.currency().equals(chart.baseCurrency()) ? amount
+                        : ports.rates().require(account.currency(), chart.baseCurrency(), asOf).convert(amount);
+                inEquity = openingEquity.currency().equals(chart.baseCurrency()) ? base
+                        : ports.rates().require(chart.baseCurrency(), openingEquity.currency(), asOf).convert(base);
+            }
+            debits = side == Side.DEBIT ? debits.add(inEquity) : debits.subtract(inEquity);
         }
         if (debits.signum() != 0) {
             lines.add(new TransactionRecord.Line(openingEquity.id(), debits.signum() > 0 ? Side.CREDIT : Side.DEBIT,
@@ -1141,5 +1152,53 @@ public class AccountingService implements AutoCloseable {
 
     private ReconciledEntries reconciled() {
         return ports.reconciliations()::findCompletedByEntry;
+    }
+
+    /**
+     * A bank account (a bank detail type: transaction, savings, money market, trust) can't go below zero: refuses an entry
+     * that would take one there, on its own day or any day after it (a back-dated payment must not overdraw a later
+     * balance). Counted in the account's own currency. Cash on hand, e-wallets and clearing accounts are not held to it.
+     * Importing history with no known balance: give the bank its opening balance first (recordOpeningBalances).
+     *
+     * @throws IllegalStateException if it would
+     */
+    private void refuseOverdraft(ChartOfAccounts chart, JournalEntry draft) {
+        java.util.Map<io.joshuasalcedo.accounting.domain.core.account.AccountId, java.math.BigDecimal> change =
+                new java.util.LinkedHashMap<>();
+        for (io.joshuasalcedo.accounting.domain.core.journal.JournalLine line : draft.lines()) {
+            Account account = chart.find(line.accountId()).orElse(null);
+            if (account == null || !(account.detailType() instanceof DetailType.CashAndCashEquivalents cash) || !cash.isBank()) {
+                continue;
+            }
+            java.math.BigDecimal amount = account.currency().equals(chart.baseCurrency()) ? line.amount()
+                    : line.foreignAmount().map(f -> f.amount()).orElse(java.math.BigDecimal.ZERO);
+            change.merge(line.accountId(), line.side() == Side.DEBIT ? amount : amount.negate(), java.math.BigDecimal::add);
+        }
+        change.values().removeIf(v -> v.signum() >= 0);
+        if (change.isEmpty()) {
+            return;
+        }
+        var totals = ports.balances().totalsUpTo(chart.id(), LocalDate.of(9999, 12, 31));
+        for (var moved : change.entrySet()) {
+            Account account = chart.find(moved.getKey()).orElseThrow();
+            boolean foreign = !account.currency().equals(chart.baseCurrency());
+            var byDay = new java.util.TreeMap<LocalDate, java.math.BigDecimal>();
+            for (var total : totals) {
+                if (total.accountId().equals(moved.getKey())) {
+                    byDay.merge(total.date(), foreign ? total.foreignDebit().subtract(total.foreignCredit())
+                            : total.debit().subtract(total.credit()), java.math.BigDecimal::add);
+                }
+            }
+            byDay.merge(draft.date(), moved.getValue(), java.math.BigDecimal::add);
+            java.math.BigDecimal running = java.math.BigDecimal.ZERO;
+            for (var day : byDay.entrySet()) {
+                running = running.add(day.getValue());
+                if (!day.getKey().isBefore(draft.date()) && running.signum() < 0) {
+                    throw new IllegalStateException("Bank account " + account.id().value() + " " + account.name()
+                            + " can't go below zero: " + draft.description() + " (" + draft.date() + ") would leave it at "
+                            + running.toPlainString() + " " + account.currency().code() + " on " + day.getKey());
+                }
+            }
+        }
     }
 }

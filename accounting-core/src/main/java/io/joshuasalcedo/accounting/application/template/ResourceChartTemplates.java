@@ -4,6 +4,7 @@ import io.joshuasalcedo.accounting.application.dto.Industry;
 import io.joshuasalcedo.accounting.application.repository.ChartTemplateRepository;
 import io.joshuasalcedo.accounting.domain.core.account.AccountType;
 import io.joshuasalcedo.accounting.domain.core.account.DetailType;
+import io.joshuasalcedo.accounting.domain.core.money.FiatCurrency;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,8 +38,10 @@ import java.util.stream.Stream;
  *
  * The built-in templates are read through {@code index.txt}, because a folder cannot be listed
  * inside a jar packed into another jar (as Spring Boot packs libraries); a folder on disk is
- * simply listed. Both CSVs have the columns {@code Code, Name, Account type, Detail type}; the
- * types are display names, e.g. {@code Expenses, Bank charges}. Every row is checked when the
+ * simply listed. Both CSVs have the columns {@code Code, Name, Account type, Detail type}, and may
+ * add a fifth, {@code Currency}: an ISO code (e.g. {@code USD}) for an account kept in its own
+ * currency, or empty for the books' base currency. The types are display names, e.g.
+ * {@code Expenses, Bank charges}. Every row is checked when the
  * templates are read, so a mistake fails at start-up with the file and line, not when a business
  * is set up.
  */
@@ -200,17 +203,25 @@ public final class ResourceChartTemplates implements ChartTemplateRepository {
             }
             String where = file + ":" + (i + 1);
             List<String> fields = split(line);
-            if (fields.size() != 4) {
-                throw new IllegalStateException(where + ": expected 4 columns, found " + fields.size());
+            if (fields.size() != 4 && fields.size() != 5) {
+                throw new IllegalStateException(where + ": expected 4 or 5 columns, found " + fields.size());
             }
             try {
-                accounts.add(AccountTemplate.of(fields.get(0).strip(), fields.get(1),
-                        detail(fields.get(2).strip(), fields.get(3).strip())));
+                String code = fields.size() == 5 ? fields.get(4).strip() : "";
+                DetailType detail = detail(fields.get(2).strip(), fields.get(3).strip());
+                accounts.add(code.isEmpty()
+                        ? AccountTemplate.of(fields.get(0).strip(), fields.get(1), detail)
+                        : AccountTemplate.of(fields.get(0).strip(), fields.get(1), detail, currency(code)));
             } catch (IllegalArgumentException e) {
                 throw new IllegalStateException(where + ": " + e.getMessage(), e);
             }
         }
         return accounts;
+    }
+
+    private static FiatCurrency currency(String code) {
+        return FiatCurrency.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown currency " + code));
     }
 
     private static DetailType detail(String accountType, String detail) {

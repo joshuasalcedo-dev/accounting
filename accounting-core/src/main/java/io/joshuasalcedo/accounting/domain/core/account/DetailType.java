@@ -91,6 +91,12 @@ public sealed interface DetailType {
         TRANSACTION("Transaction"),
         E_WALLET("E-wallet");
 
+        /** A real bank account (transaction, savings, money market, trust): its balance can never go below zero. */
+        public boolean isBank() {
+            return this == TRANSACTION || this == SAVINGS || this == MONEY_MARKET || this == CLIENT_TRUST_ACCOUNT
+                    || this == RENTS_HELD_IN_TRUST;
+        }
+
         private final String displayName;
         private final boolean contra;
 
@@ -336,7 +342,10 @@ public sealed interface DetailType {
         ADVERTISING_AND_SPONSORSHIP_INCOME("Advertising and sponsorship income"),
         TIPS_AND_DONATIONS_RECEIVED("Tips and donations received"),
         RENTAL_INCOME("Rental income"),
-        SALARY_AND_WAGES("Salary and wages");
+        SALARY_AND_WAGES("Salary and wages"),
+        GROSS_SALES_AS_AGENT("Gross sales as agent"),
+        PLATFORM_FEES_ON_AGENT_SALES("Platform fees on agent sales", true),
+        PRINCIPALS_SHARE("Principal's share", true);
 
         private final String displayName;
         private final boolean contra;

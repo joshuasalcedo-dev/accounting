@@ -168,6 +168,9 @@ class CompletenessTest {
         ChartOfAccounts chart = reporting.chartOfAccounts(BOOKS);
         accounting.postEntry(BOOKS, JournalEntry.create(chart, JAN_10, "Sales")
                 .debit(chart.find(CASH).orElseThrow(), new BigDecimal("12000.00")).credit(chart.find(SALES).orElseThrow(), new BigDecimal("12000.00")));
+        accounting.postEntry(BOOKS, JournalEntry.create(chart, JAN_10, "Owner puts money in")   // a bank can't go below zero
+                .debit(chart.find(CASH).orElseThrow(), new BigDecimal("9000.00"))
+                .credit(chart.find(new AccountId("30000")).orElseThrow(), new BigDecimal("9000.00")));
         accounting.postEntry(BOOKS, JournalEntry.create(chart, JAN_10, "Rent")
                 .debit(chart.find(RENT).orElseThrow(), new BigDecimal("21000.00")).credit(chart.find(CASH).orElseThrow(), new BigDecimal("21000.00")));
 

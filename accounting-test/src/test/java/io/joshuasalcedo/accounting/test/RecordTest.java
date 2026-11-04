@@ -141,6 +141,10 @@ class RecordTest {
     @Test
     void theAuditSaysWhoMadeEachChange() throws InterruptedException {
         AccountingService joshua = accounting.actingAs("joshua");
+        var chart = reporting.chartOfAccounts(BOOKS);   // money in the bank first: a bank account can't go below zero
+        accounting.postEntry(BOOKS, JournalEntry.create(chart, JAN_10, "Owner puts money in")
+                .debit(chart.find(CASH).orElseThrow(), new BigDecimal("20000.00"))
+                .credit(chart.find(new AccountId("30000")).orElseThrow(), new BigDecimal("20000.00")));
 
         joshua.record(BOOKS, TransactionRecord.of("rent-jan", JAN_10, "Rent",
                 TransactionRecord.Line.debit(RENT, new BigDecimal("20000.00")),

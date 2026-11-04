@@ -129,6 +129,9 @@ Revenue,Income,Advertising and sponsorship income,,Added
 Revenue,Income,Tips and donations received,,Added
 Revenue,Income,Rental income,Rent earned from property, vehicles or equipment,Added
 Revenue,Income,Salary and wages,A person's pay from an employer,Added
+Revenue,Income,Gross sales as agent,Sales made for a principal (the owner of what is sold) at the price the buyer paid,Added
+Revenue,Income,Platform fees on agent sales,The platform's cut of sales made for a principal; reduces gross sales as agent,Added
+Revenue,Income,Principal's share,What the principal keeps of sales made for them; what is left after it and the fees is the agent's commission,Added
 Revenue,Other income,Dividend income,,QuickBooks
 Revenue,Other income,Interest earned,,QuickBooks
 Revenue,Other income,Loss of disposal of assets,,QuickBooks

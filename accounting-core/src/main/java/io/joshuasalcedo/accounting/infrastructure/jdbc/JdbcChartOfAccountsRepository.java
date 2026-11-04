@@ -33,19 +33,37 @@ public final class JdbcChartOfAccountsRepository implements ChartOfAccountsRepos
                     new Object[]{id, s.baseCurrency().code(), Jdbc.date(s.closedThrough())},
                     "UPDATE chart_of_accounts SET base_currency = ?, closed_through = ?, version = ? WHERE id = ? AND version = ?",
                     new Object[]{s.baseCurrency().code(), Jdbc.date(s.closedThrough())});
-            Jdbc.update(connection, "DELETE FROM account WHERE chart_id = ?", id);
             Jdbc.update(connection, "DELETE FROM chart_currency WHERE chart_id = ?", id);
             int line = 0;
             for (Currency currency : s.currencies()) {
                 Jdbc.update(connection, "INSERT INTO chart_currency (chart_id, line_no, currency) VALUES (?, ?, ?)",
                         id, line++, Codecs.encode(currency));
             }
+            // accounts are changed in place, never deleted and added again, so links to an account's id hold
+            java.util.Set<String> stored = new java.util.HashSet<>(Jdbc.query(connection,
+                    "SELECT account_id FROM account WHERE chart_id = ?", row -> row.getString("account_id"), id));
+            java.util.Set<String> kept = new java.util.HashSet<>();
             line = 0;
             for (Account a : s.accounts()) {
-                Jdbc.update(connection, "INSERT INTO account (chart_id, account_id, line_no, name, detail_type, currency, "
-                                + "active, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        id, a.id().value(), line++, a.name(), Codecs.encode(a.detailType()), Codecs.encode(a.currency()),
-                        a.isActive(), Jdbc.text(a.parentId().map(AccountId::value).orElse(null)));
+                String code = a.id().value();
+                kept.add(code);
+                Object parent = Jdbc.text(a.parentId().map(AccountId::value).orElse(null));
+                if (stored.contains(code)) {
+                    Jdbc.update(connection, "UPDATE account SET line_no = ?, name = ?, detail_type = ?, currency = ?, "
+                                    + "active = ?, parent_id = ? WHERE chart_id = ? AND account_id = ?",
+                            line++, a.name(), Codecs.encode(a.detailType()), Codecs.encode(a.currency()),
+                            a.isActive(), parent, id, code);
+                } else {
+                    Jdbc.update(connection, "INSERT INTO account (id, chart_id, account_id, line_no, name, detail_type, "
+                                    + "currency, active, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            a.id().id().toString(), id, code, line++, a.name(), Codecs.encode(a.detailType()),
+                            Codecs.encode(a.currency()), a.isActive(), parent);
+                }
+            }
+            for (String removed : stored) {
+                if (!kept.contains(removed)) {
+                    Jdbc.update(connection, "DELETE FROM account WHERE chart_id = ? AND account_id = ?", id, removed);
+                }
             }
             return null;
         });
@@ -67,9 +85,9 @@ public final class JdbcChartOfAccountsRepository implements ChartOfAccountsRepos
                     "SELECT currency FROM chart_currency WHERE chart_id = ? ORDER BY line_no",
                     row -> Codecs.currency(row.getString("currency")), id));
             List<Account> accounts = Jdbc.query(connection,
-                    "SELECT account_id, name, detail_type, currency, active, parent_id FROM account "
+                    "SELECT id, account_id, name, detail_type, currency, active, parent_id FROM account "
                             + "WHERE chart_id = ? ORDER BY line_no",
-                    row -> Account.restore(new AccountId(row.getString("account_id")),
+                    row -> Account.restore(new AccountId(row.getString("account_id"), Jdbc.getUuid(row, "id")),
                             AccountDetails.of(Codecs.detailType(row.getString("detail_type"))),
                             row.getString("name"), Codecs.currency(row.getString("currency")),
                             row.getBoolean("active"),
