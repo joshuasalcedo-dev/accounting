@@ -4,6 +4,7 @@
  */
 module io.joshuasalcedo.accounting.test {
     requires io.joshuasalcedo.accounting.core;
+    requires io.joshuasalcedo.accounting.persistence;
     requires java.sql;
     requires java.logging;
 }

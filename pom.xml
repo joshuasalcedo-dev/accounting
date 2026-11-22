@@ -36,6 +36,7 @@
 
     <modules>
         <module>accounting-core</module>
+        <module>accounting-persistence</module>
         <module>accounting-test</module>
     </modules>
 

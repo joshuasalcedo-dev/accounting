@@ -1,5 +1,9 @@
+/**
+ * The books: the domain (accounts, journal, ledger, money, reports, bank feeds and reconciliation) and the
+ * services that change and read it, behind ports. It knows nothing of databases: {@code accounting-persistence}
+ * keeps the books in one.
+ */
 module io.joshuasalcedo.accounting.core {
-    requires transitive java.sql;
     exports io.joshuasalcedo.accounting.domain.core;
     exports io.joshuasalcedo.accounting.domain.core.account;
     exports io.joshuasalcedo.accounting.domain.core.journal;
@@ -17,5 +21,4 @@ module io.joshuasalcedo.accounting.core {
     exports io.joshuasalcedo.accounting.application.dto;
     exports io.joshuasalcedo.accounting.application.repository;
     exports io.joshuasalcedo.accounting.application.template;
-    exports io.joshuasalcedo.accounting.infrastructure;
 }
