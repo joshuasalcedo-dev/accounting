@@ -14,6 +14,7 @@ belong to your application, which posts the journal entries they cause.
 |---|---|
 | `accounting-core` | The library: the domain and the services, behind ports. No database code; depends only on the JDK. |
 | `accounting-persistence` | Where the books are kept: the JDBC repositories, the balance store and the schema (`AccountingStorage`). Needs `java.sql` and your database's driver. |
+| `accounting-spring-boot-starter` | The books in a Spring Boot app: `AccountingService` and `ReportingService` on its `DataSource`, inside its transactions, set up from `accounting.*` properties; events as Spring events, after the commit. |
 | `accounting-test` | Tests that use the library the way an application does (only what it exports), plus a simulation and benchmark. Not shipped. |
 
 ## Set up
