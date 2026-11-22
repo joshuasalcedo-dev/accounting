@@ -1,0 +1,1 @@
+package io.joshuasalcedo.accounting.domain.income.order;
