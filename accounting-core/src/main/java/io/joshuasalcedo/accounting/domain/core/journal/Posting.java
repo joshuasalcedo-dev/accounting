@@ -18,7 +18,8 @@ import java.util.Objects;
  * document's own (so recording it again books nothing), with the document's number as its reference.
  *
  * @param key         unique in the books for what caused it, e.g. {@code bill-<id>}
- * @param reference   the document's number, to show and search by; null when none
+ * @param reference   the document's number, to show and search by: unique among the books' live entries, so only
+ *                    a document the business numbers itself (an invoice) gives one; null when none
  * @param tags        tags for every line, e.g. {@code vendor=<id>}
  */
 public record Posting(String key, LocalDate date, String description, String reference, List<Line> lines, List<Tag> tags) {

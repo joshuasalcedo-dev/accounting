@@ -64,7 +64,7 @@ public final class Payment {
 
     /** What it books: Dr the account the money went into, Cr the receivable account (owed no more). */
     public Posting posting() {
-        return new Posting(postingKey(), date, "Payment " + number + " of invoice " + invoiceNumber, invoiceNumber,
+        return new Posting(postingKey(), date, "Payment " + number + " of invoice " + invoiceNumber, null,
                            List.of(Posting.Line.debit(paidInto, amount), Posting.Line.credit(receivableAccount, amount)),
                            List.of(Tag.of("customer", customer.value().toString()), Tag.of("invoice", invoice.value().toString())));
     }

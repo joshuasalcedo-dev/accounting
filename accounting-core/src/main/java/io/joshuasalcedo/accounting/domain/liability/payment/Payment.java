@@ -64,7 +64,7 @@ public final class Payment {
 
     /** What it books: Dr the payable account (owed no more), Cr the account paid from. */
     public Posting posting() {
-        return new Posting(postingKey(), date, "Payment " + number + " of bill " + billNumber, billNumber,
+        return new Posting(postingKey(), date, "Payment " + number + " of bill " + billNumber, null,
                            List.of(Posting.Line.debit(payableAccount, amount), Posting.Line.credit(paidFrom, amount)),
                            List.of(Tag.of("vendor", vendor.value().toString()), Tag.of("bill", bill.value().toString())));
     }

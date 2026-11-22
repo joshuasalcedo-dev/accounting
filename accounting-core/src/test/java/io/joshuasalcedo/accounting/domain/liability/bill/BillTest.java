@@ -54,7 +54,8 @@ class BillTest {
         Posting posting = bill.post(INPUT_VAT);
 
         assertThat(posting.key()).isEqualTo("bill-" + bill.id().value());
-        assertThat(posting.reference()).isEqualTo("SI-0042");
+        assertThat(posting.description()).isEqualTo("Bill SI-0042");
+        assertThat(posting.reference()).as("vendors may number alike").isNull();
         assertThat(posting.lines()).containsExactly(
                 Posting.Line.debit(SUPPLIES, new BigDecimal("1000.00")),
                 Posting.Line.debit(INVENTORY, new BigDecimal("5000.00")),

@@ -163,7 +163,8 @@ public final class Bill extends Aggregate<BillId, BillEvent> {
 
     /**
      * What posting it books: each expense on its account (the net), the input VAT on {@code inputVatAccount}, and the
-     * total owed on the vendor's payable account. Tagged with the vendor and the bill.
+     * total owed on the vendor's payable account. Tagged with the vendor and the bill. The vendor's number is in its
+     * description, not its reference: two vendors may number their bills alike, and a reference is the books' own.
      */
     public Posting posting(AccountId inputVatAccount) {
         List<Posting.Line> lines = new ArrayList<>();
@@ -173,7 +174,7 @@ public final class Bill extends Aggregate<BillId, BillEvent> {
             lines.add(Posting.Line.debit(Objects.requireNonNull(inputVatAccount, "this bill has input VAT: give its account"), vat));
         }
         lines.add(Posting.Line.credit(payableAccount, total()));
-        return new Posting(postingKey(), billDate, "Bill " + number, number, lines, tags());
+        return new Posting(postingKey(), billDate, "Bill " + number, null, lines, tags());
     }
 
     /** The key a payment on it is recorded under: the same for that payment every time. */

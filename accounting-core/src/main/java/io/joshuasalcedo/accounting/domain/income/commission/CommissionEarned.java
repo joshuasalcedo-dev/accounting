@@ -50,7 +50,7 @@ public record CommissionEarned(String key, ChartOfAccountsId chartId, AgentId ag
                 ? List.of(Posting.Line.debit(payableAccount, amount), Posting.Line.credit(expenseAccount, amount))
                 : List.of(Posting.Line.debit(expenseAccount, amount), Posting.Line.credit(payableAccount, amount));
         return new Posting(key, date, (clawback ? "Commission taken back on invoice " : "Commission on invoice ") + invoiceNumber,
-                           invoiceNumber, lines,
+                           null, lines,
                            List.of(Tag.of("agent", agent.value().toString()), Tag.of("invoice", invoice.value().toString())));
     }
 }
