@@ -36,6 +36,7 @@
 
     <modules>
         <module>accounting-core</module>
+        <module>accounting-codegen</module>
         <module>accounting-persistence</module>
         <module>accounting-spring-boot-starter</module>
         <module>accounting-test</module>
@@ -55,6 +56,7 @@
         <compiler.version>3.13.0</compiler.version>
         <h2.version>2.3.232</h2.version>
         <postgresql.version>42.7.4</postgresql.version>
+        <spring-boot.version>4.1.1</spring-boot.version>
         <!-- The simulation and benchmark are slow; run them with -Psimulation -->
         <excludedGroups>simulation</excludedGroups>
     </properties>

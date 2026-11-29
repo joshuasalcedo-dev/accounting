@@ -71,6 +71,18 @@ public final class Expense {
         return net.add(vat());
     }
 
+    /** What is kept of it. */
+    public record Snapshot(UUID id, String description, AccountId account, BigDecimal net, VatRate vat) {
+    }
+
+    public Snapshot snapshot() {
+        return new Snapshot(id, description, account, net, vat);
+    }
+
+    public static Expense restore(Snapshot s) {
+        return new Expense(s.id(), s.description(), s.account(), s.net(), s.vat());
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Expense e && e.id.equals(id);

@@ -1,12 +1,15 @@
 package io.joshuasalcedo.accounting.infrastructure;
 
 import io.joshuasalcedo.accounting.application.AccountingPorts;
+import io.joshuasalcedo.accounting.application.BusinessPorts;
+import io.joshuasalcedo.accounting.application.dto.TaxAccounts;
 import io.joshuasalcedo.accounting.application.repository.AuditSink;
 import io.joshuasalcedo.accounting.application.repository.ChartTemplateRepository;
 import io.joshuasalcedo.accounting.application.repository.UnitOfWork;
 import io.joshuasalcedo.accounting.application.template.ResourceChartTemplates;
 import io.joshuasalcedo.accounting.domain.EventPublisher;
 import io.joshuasalcedo.accounting.domain.core.money.ExchangeRates;
+import io.joshuasalcedo.accounting.infrastructure.jdbc.BusinessSchema;
 import io.joshuasalcedo.accounting.infrastructure.jdbc.Jdbc;
 import io.joshuasalcedo.accounting.infrastructure.jdbc.JdbcBalanceStore;
 import io.joshuasalcedo.accounting.infrastructure.jdbc.JdbcBankAccountRepository;
@@ -149,7 +152,7 @@ public final class AccountingStorage {
      */
     public static void createSchema(DataSource dataSource, String schema) {
         SchemaNames names = SchemaNames.of(schema);
-        String script = readResource(SCHEMA);
+        String script = readResource(SCHEMA) + "\n;\n" + readResource(BusinessSchema.SCRIPT);
         int statements = 0;
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             if (!connection.getAutoCommit()) {
@@ -174,6 +177,7 @@ public final class AccountingStorage {
     public static final class Builder {
 
         private DataSource dataSource;
+        private TaxAccounts taxes = TaxAccounts.none();
         private UnitOfWork applicationTransactions;
         private String url;
         private String username;
@@ -279,8 +283,22 @@ public final class AccountingStorage {
             return this;
         }
 
-        /** Creates the tables if asked, and returns the ports to build the services with. */
+        /** Where VAT on bills and invoices is kept; without it, a bill or invoice with VAT is refused. */
+        public Builder taxes(TaxAccounts taxes) {
+            this.taxes = Objects.requireNonNull(taxes, "taxes");
+            return this;
+        }
+
+        /** Creates the tables if asked, and returns the ports to build the books' services with. */
         public AccountingPorts connect() {
+            return open().accounting();
+        }
+
+        /**
+         * Creates the tables if asked, and returns both: the books' ports and the business side's (contacts, catalog,
+         * bills, invoices, payments), kept in the same database and the same transactions.
+         */
+        public Storage open() {
             DataSource source = dataSource;
             if (source == null) {
                 if (url == null || url.isBlank()) {
@@ -298,11 +316,20 @@ public final class AccountingStorage {
             UnitOfWork unitOfWork = managed ? applicationTransactions : jdbc;
             LOG.log(Level.DEBUG, "Accounting storage ready: tables in {0}, {1} transactions", names,
                     managed ? "the application's" : "its own");
-            return new AccountingPorts(new JdbcChartOfAccountsRepository(jdbc),
+            AccountingPorts accounting = new AccountingPorts(new JdbcChartOfAccountsRepository(jdbc),
                     templates != null ? templates : new ResourceChartTemplates(),
                     new JdbcJournalEntryRepository(jdbc), new JdbcBankAccountRepository(jdbc),
                     new JdbcBankTransactionRepository(jdbc), new JdbcImportRuleRepository(jdbc),
                     new JdbcReconciliationRepository(jdbc), publisher, rates, unitOfWork, new JdbcBalanceStore(jdbc), audit);
+            return new Storage(accounting, BusinessSchema.ports(jdbc, taxes));
+        }
+    }
+
+    /** The books' ports and the business side's, on one database. */
+    public record Storage(AccountingPorts accounting, BusinessPorts business) {
+        public Storage {
+            Objects.requireNonNull(accounting, "accounting");
+            Objects.requireNonNull(business, "business");
         }
     }
 

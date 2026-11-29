@@ -18,11 +18,11 @@ import java.util.regex.Pattern;
  */
 public final class SchemaNames {
 
-    /** Every table the library has. */
-    static final List<String> TABLES = List.of("chart_of_accounts", "chart_currency", "account", "journal_entry",
+    /** Every table the library has: the books' own, and the business side's (written by accounting-codegen). */
+    static final List<String> TABLES = java.util.stream.Stream.concat(java.util.stream.Stream.of("chart_of_accounts", "chart_currency", "account", "journal_entry",
             "journal_line", "journal_line_tag", "bank_account", "bank_transaction", "import_rule", "import_rule_bank_account",
             "import_rule_condition", "import_rule_share", "reconciliation", "reconciliation_item", "account_daily_total",
-            "account_daily_tag_total");
+            "account_daily_tag_total"), GeneratedTables.NAMES.stream()).toList();
 
     private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,62}");
     private static final Pattern TABLE = Pattern.compile("(?<![.\\w])(" + String.join("|", TABLES) + ")(?!\\w)");

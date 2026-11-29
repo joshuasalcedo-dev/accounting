@@ -20,5 +20,29 @@
             <artifactId>accounting-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- build time only: writes the business repositories (see jdbc/BusinessTables); nothing of it at run time -->
+        <dependency>
+            <groupId>io.joshuasalcedo</groupId>
+            <artifactId>accounting-codegen</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>io.joshuasalcedo</groupId>
+                            <artifactId>accounting-codegen</artifactId>
+                            <version>${project.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

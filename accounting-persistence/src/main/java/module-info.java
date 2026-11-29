@@ -7,5 +7,6 @@
 module io.joshuasalcedo.accounting.persistence {
     requires transitive io.joshuasalcedo.accounting.core;
     requires transitive java.sql;
+    requires static io.joshuasalcedo.accounting.codegen; // build time only: the business repositories are written then
     exports io.joshuasalcedo.accounting.infrastructure;
 }

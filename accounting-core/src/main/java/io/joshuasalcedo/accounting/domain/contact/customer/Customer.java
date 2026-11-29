@@ -90,7 +90,7 @@ public final class Customer {
         switch (event) {
             case InvoiceEvent.InvoiceEntered e -> {
                 Invoice.Snapshot s = e.snapshot();
-                BigDecimal total = s.sales().stream().map(Sale::gross).reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal total = s.sales().stream().map(x -> Sale.restore(x).gross()).reduce(BigDecimal.ZERO, BigDecimal::add);
                 invoices.putIfAbsent(e.id(), new InvoiceReference(e.id(), s.number(), s.date(), s.dueDate(), total,
                                                                   BigDecimal.ZERO, Invoice.Status.ENTERED));
             }

@@ -64,7 +64,7 @@ abstract class BusinessUseCase {
                                      posting.reference(), lines, posting.tags());
     }
 
-    protected static IllegalArgumentException notFound(String what, Object id) {
-        return new IllegalArgumentException("No " + what + " " + id);
+    protected static NotFoundException notFound(String what, Object id) {
+        return new NotFoundException(what, id);
     }
 }

@@ -239,18 +239,19 @@ public final class Bill extends Aggregate<BillId, BillEvent> {
     // ---------- storage ----------
 
     public record Snapshot(BillId id, ChartOfAccountsId chartId, VendorId vendorId, String number, LocalDate billDate,
-                           LocalDate dueDate, AccountId payableAccount, List<Expense> expenses, List<Paid> payments,
+                           LocalDate dueDate, AccountId payableAccount, List<Expense.Snapshot> expenses, List<Paid> payments,
                            Status status, String voidReason, long version) {
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id(), chartId, vendorId, number, billDate, dueDate, payableAccount, expenses, payments(), status,
+        return new Snapshot(id(), chartId, vendorId, number, billDate, dueDate, payableAccount,
+                            expenses.stream().map(Expense::snapshot).toList(), payments(), status,
                             voidReason, version());
     }
 
     public static Bill restore(Snapshot s) {
         Bill bill = new Bill(s.id(), s.chartId(), s.vendorId(), s.number(), s.billDate(), s.dueDate(), s.payableAccount(),
-                             s.expenses());
+                             s.expenses().stream().map(Expense::restore).toList());
         bill.payments.addAll(s.payments());
         bill.status = s.status();
         bill.voidReason = s.voidReason();

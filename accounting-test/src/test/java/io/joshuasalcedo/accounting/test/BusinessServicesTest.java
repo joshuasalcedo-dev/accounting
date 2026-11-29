@@ -45,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Bills, invoices and selling for principals through the services an application calls: each change books what follows
  * from it, in one transaction, and its events are published once it commits. The books are the commission-agency
- * starter chart's, on H2.
+ * starter chart's, on H2, the business side kept by the generated JDBC repositories.
  */
 class BusinessServicesTest {
 
@@ -73,11 +73,13 @@ class BusinessServicesTest {
 
     @BeforeEach
     void setUp() {
-        AccountingPorts ports = AccountingStorage.builder()
+        AccountingStorage.Storage storage = AccountingStorage.builder()
                 .url("jdbc:h2:mem:business-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", "")
                 .publisher(published::add)
-                .connect();
-        BusinessPorts business = BusinessPorts.inMemory().withTaxes(new TaxAccounts(INPUT_VAT, OUTPUT_VAT));
+                .taxes(new TaxAccounts(INPUT_VAT, OUTPUT_VAT))
+                .open();
+        AccountingPorts ports = storage.accounting();
+        BusinessPorts business = storage.business();
         accounting = new AccountingService(ports);
         reporting = new ReportingService(ports);
         contacts = new ContactService(ports, business, accounting);

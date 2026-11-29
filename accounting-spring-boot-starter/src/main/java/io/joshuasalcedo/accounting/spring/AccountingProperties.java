@@ -102,6 +102,28 @@ public class AccountingProperties {
         /** Other currencies to enable, e.g. USD. */
         private Set<String> currencies = new LinkedHashSet<>();
 
+        /** The account input VAT (VAT on what is bought) is kept on, e.g. 12300; none when blank. */
+        private String inputVatAccount;
+
+        /** The account output VAT (VAT on what is sold) is kept on, e.g. 22200; none when blank. */
+        private String outputVatAccount;
+
+        public String getInputVatAccount() {
+            return inputVatAccount;
+        }
+
+        public void setInputVatAccount(String inputVatAccount) {
+            this.inputVatAccount = inputVatAccount;
+        }
+
+        public String getOutputVatAccount() {
+            return outputVatAccount;
+        }
+
+        public void setOutputVatAccount(String outputVatAccount) {
+            this.outputVatAccount = outputVatAccount;
+        }
+
         public UUID getChartId() {
             return chartId;
         }

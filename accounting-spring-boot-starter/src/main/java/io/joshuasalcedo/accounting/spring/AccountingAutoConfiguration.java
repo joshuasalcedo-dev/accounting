@@ -2,6 +2,14 @@ package io.joshuasalcedo.accounting.spring;
 
 import io.joshuasalcedo.accounting.application.AccountingPorts;
 import io.joshuasalcedo.accounting.application.AccountingService;
+import io.joshuasalcedo.accounting.application.BillService;
+import io.joshuasalcedo.accounting.application.BusinessPorts;
+import io.joshuasalcedo.accounting.application.CatalogService;
+import io.joshuasalcedo.accounting.application.ContactService;
+import io.joshuasalcedo.accounting.application.InvoiceService;
+import io.joshuasalcedo.accounting.application.SettlementService;
+import io.joshuasalcedo.accounting.application.dto.TaxAccounts;
+import io.joshuasalcedo.accounting.domain.core.account.AccountId;
 import io.joshuasalcedo.accounting.application.ReportingService;
 import io.joshuasalcedo.accounting.application.dto.BusinessSetup;
 import io.joshuasalcedo.accounting.application.repository.AuditSink;
@@ -35,6 +43,10 @@ import java.util.stream.Collectors;
  *   <li>{@link AccountingPorts}: the library's storage, joining the application's transactions (a change made inside
  *       one commits or rolls back with it), tables created on start unless {@code accounting.schema.create=false}</li>
  *   <li>{@link AccountingService} (every change) and {@link ReportingService} (every read)</li>
+ *   <li>{@link BusinessPorts} (contacts, catalog, bills, invoices and their payments, in the same database and
+ *       transactions) and the services on them: {@link ContactService}, {@link CatalogService}, {@link BillService},
+ *       {@link InvoiceService}, {@link SettlementService}; VAT on the accounts
+ *       {@code accounting.business.input-vat-account} and {@code output-vat-account}</li>
  *   <li>the library's events as Spring application events, after the change commits ({@code @EventListener})</li>
  *   <li>an {@link ExchangeRates} or {@link AuditSink} bean of the application's, when it has one</li>
  *   <li>the books set up on start, when {@code accounting.business.chart-id} is set</li>
@@ -55,16 +67,65 @@ public class AccountingAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(name = "accounting.tenancy", havingValue = "none", matchIfMissing = true)
-    AccountingPorts accountingPorts(DataSource dataSource, PlatformTransactionManager transactionManager,
-                                    AccountingProperties properties, ApplicationEventPublisher events,
-                                    ObjectProvider<ExchangeRates> rates, ObjectProvider<AuditSink> audit) {
+    AccountingStorage.Storage accountingStorage(DataSource dataSource, PlatformTransactionManager transactionManager,
+                                                AccountingProperties properties, ApplicationEventPublisher events,
+                                                ObjectProvider<ExchangeRates> rates, ObjectProvider<AuditSink> audit) {
         AccountingStorage.Builder storage = storage(dataSource, transactionManager, properties, rates, audit)
                 .publisher(events::publishEvent);
         String schema = properties.getSchema().getName();
         if (schema != null && !schema.isBlank()) {
             storage.schema(schema.strip());
         }
-        return storage.connect();
+        return storage.open();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(AccountingStorage.Storage.class)
+    AccountingPorts accountingPorts(AccountingStorage.Storage storage) {
+        return storage.accounting();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(AccountingStorage.Storage.class)
+    BusinessPorts businessPorts(AccountingStorage.Storage storage) {
+        return storage.business();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean({AccountingPorts.class, BusinessPorts.class})
+    ContactService contactService(AccountingPorts ports, BusinessPorts business, AccountingService accounting) {
+        return new ContactService(ports, business, accounting);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean({AccountingPorts.class, BusinessPorts.class})
+    CatalogService catalogService(AccountingPorts ports, BusinessPorts business, AccountingService accounting) {
+        return new CatalogService(ports, business, accounting);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean({AccountingPorts.class, BusinessPorts.class})
+    BillService billService(AccountingPorts ports, BusinessPorts business, AccountingService accounting) {
+        return new BillService(ports, business, accounting);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean({AccountingPorts.class, BusinessPorts.class})
+    InvoiceService invoiceService(AccountingPorts ports, BusinessPorts business, AccountingService accounting) {
+        return new InvoiceService(ports, business, accounting);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean({AccountingPorts.class, BusinessPorts.class})
+    SettlementService settlementService(AccountingPorts ports, BusinessPorts business, AccountingService accounting) {
+        return new SettlementService(ports, business, accounting);
     }
 
     /** Many tenants' books, each in a schema of its own, on the application's data source and in its transactions. */
@@ -92,6 +153,7 @@ public class AccountingAutoConfiguration {
                 .applicationTransactions(new TransactionAwareDataSourceProxy(dataSource),
                                          new SpringUnitOfWork(new TransactionTemplate(transactionManager)))
                 .createSchema(properties.getSchema().isCreate())
+                .taxes(taxes(properties.getBusiness()))
                 .audit(audit.getIfAvailable(() -> auditSink(properties.getAudit())));
         rates.ifAvailable(storage::rates);
         return storage;
@@ -132,6 +194,16 @@ public class AccountingAutoConfiguration {
                 .collect(Collectors.toCollection(java.util.LinkedHashSet::new));
         return new BusinessSetup(new ChartOfAccountsId(b.getChartId()), FiatCurrency.fromCode(b.getCurrency().strip().toUpperCase(Locale.ROOT)),
                                  b.getIndustry(), others);
+    }
+
+    static TaxAccounts taxes(AccountingProperties.Business b) {
+        boolean input = b.getInputVatAccount() != null && !b.getInputVatAccount().isBlank();
+        boolean output = b.getOutputVatAccount() != null && !b.getOutputVatAccount().isBlank();
+        if (!input && !output) {
+            return TaxAccounts.none();
+        }
+        return new TaxAccounts(input ? new AccountId(b.getInputVatAccount().strip()) : null,
+                               output ? new AccountId(b.getOutputVatAccount().strip()) : null);
     }
 
     static AuditSink auditSink(String audit) {

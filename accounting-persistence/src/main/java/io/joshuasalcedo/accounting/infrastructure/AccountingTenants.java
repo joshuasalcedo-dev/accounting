@@ -1,6 +1,7 @@
 package io.joshuasalcedo.accounting.infrastructure;
 
 import io.joshuasalcedo.accounting.application.AccountingPorts;
+import io.joshuasalcedo.accounting.application.BusinessPorts;
 import io.joshuasalcedo.accounting.application.AccountingService;
 import io.joshuasalcedo.accounting.application.ReportingService;
 import io.joshuasalcedo.accounting.domain.EventPublisher;
@@ -30,9 +31,12 @@ import java.util.function.Supplier;
  */
 public final class AccountingTenants implements AutoCloseable {
 
-    /** One tenant's books: where they are kept, and the services that change and read them. */
-    public record Books(TenantId tenant, String schema, AccountingPorts ports, AccountingService accounting,
-                        ReportingService reporting) {
+    /**
+     * One tenant's books: where they are kept, and the services that change and read them. {@code business} is where
+     * its contacts, catalog, bills and invoices are kept, for the business services the application builds on it.
+     */
+    public record Books(TenantId tenant, String schema, AccountingPorts ports, BusinessPorts business,
+                        AccountingService accounting, ReportingService reporting) {
     }
 
     private final Supplier<AccountingStorage.Builder> storage;
@@ -88,8 +92,9 @@ public final class AccountingTenants implements AutoCloseable {
         if (publisher != null) {
             builder.publisher(Objects.requireNonNull(publisher.apply(tenant), "no publisher for " + tenant));
         }
-        AccountingPorts ports = builder.connect();
-        return new Books(tenant, schema, ports, new AccountingService(ports), new ReportingService(ports));
+        AccountingStorage.Storage storage = builder.open();
+        AccountingPorts ports = storage.accounting();
+        return new Books(tenant, schema, ports, storage.business(), new AccountingService(ports), new ReportingService(ports));
     }
 
     /** Stops every tenant's services. */

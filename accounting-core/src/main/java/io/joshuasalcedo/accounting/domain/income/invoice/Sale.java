@@ -115,6 +115,18 @@ public final class Sale {
     public Optional<VatRate> vatRate() { return Optional.ofNullable(vat); }
     public Optional<Agency> agency() { return Optional.ofNullable(agency); }
 
+    /** What is kept of it. */
+    public record Snapshot(UUID id, String description, AccountId account, BigDecimal price, VatRate vat, Agency agency) {
+    }
+
+    public Snapshot snapshot() {
+        return new Snapshot(id, description, account, price, vat, agency);
+    }
+
+    public static Sale restore(Snapshot s) {
+        return new Sale(s.id(), s.description(), s.account(), s.price(), s.vat(), s.agency());
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Sale s && s.id.equals(id);

@@ -265,18 +265,19 @@ public final class Invoice extends Aggregate<InvoiceId, InvoiceEvent> {
     // ---------- storage ----------
 
     public record Snapshot(InvoiceId id, ChartOfAccountsId chartId, CustomerId customerId, AgentId agent, String number,
-                           LocalDate date, LocalDate dueDate, AccountId receivableAccount, List<Sale> sales,
+                           LocalDate date, LocalDate dueDate, AccountId receivableAccount, List<Sale.Snapshot> sales,
                            List<Received> payments, Status status, String voidReason, long version) {
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id(), chartId, customerId, agent, number, date, dueDate, receivableAccount, sales, payments(), status,
+        return new Snapshot(id(), chartId, customerId, agent, number, date, dueDate, receivableAccount,
+                            sales.stream().map(Sale::snapshot).toList(), payments(), status,
                             voidReason, version());
     }
 
     public static Invoice restore(Snapshot s) {
         Invoice invoice = new Invoice(s.id(), s.chartId(), s.customerId(), s.agent(), s.number(), s.date(), s.dueDate(),
-                                      s.receivableAccount(), s.sales());
+                                      s.receivableAccount(), s.sales().stream().map(Sale::restore).toList());
         invoice.payments.addAll(s.payments());
         invoice.status = s.status();
         invoice.voidReason = s.voidReason();

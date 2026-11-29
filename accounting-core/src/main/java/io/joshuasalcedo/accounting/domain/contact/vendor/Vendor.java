@@ -105,7 +105,8 @@ public final class Vendor {
         switch (event) {
             case BillEvent.BillEntered e -> {
                 Bill.Snapshot b = e.snapshot();
-                BigDecimal total = b.expenses().stream().map(x -> x.gross()).reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal total = b.expenses().stream().map(x -> io.joshuasalcedo.accounting.domain.liability.bill.Expense.restore(x).gross())
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
                 bills.putIfAbsent(e.id(), new BillReference(e.id(), b.number(), b.billDate(), b.dueDate(), total,
                                                             BigDecimal.ZERO, Bill.Status.ENTERED));
             }
